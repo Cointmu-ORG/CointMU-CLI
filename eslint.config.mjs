@@ -15,6 +15,7 @@ export default tseslint.config(
         __dirname: "readonly",
         process: "readonly",
         require: "readonly",
+        module: "readonly",
       },
     },
   },
