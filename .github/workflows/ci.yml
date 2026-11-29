@@ -94,6 +94,9 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      # Full history and tags, so the notes can find the previous v* tag.
+      with:
+        fetch-depth: 0
 
     - name: Set up Node.js 22.x
       uses: actions/setup-node@v4
@@ -115,8 +118,13 @@ jobs:
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+    # Same format as CointMU-App: conventional commits grouped by category,
+    # headed by the version and its codename.
+    - name: Generate release notes
+      run: node scripts/release-notes.js "$GITHUB_REF_NAME" > release-notes.md
+
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        generate_release_notes: true
+        body_path: release-notes.md
         prerelease: ${{ contains(github.ref_name, '-') }}
