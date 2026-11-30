@@ -266,9 +266,21 @@ export function decryptSessionKey(
 export async function resolvePrivateKey(
   options: { prompt?: boolean } = {},
 ): Promise<string | undefined> {
-  if (process.env.PRIVATE_KEY) {
-    return process.env.PRIVATE_KEY;
-  }
+  return process.env.PRIVATE_KEY || resolveSessionKey(options);
+}
+
+/**
+ * resolvePrivateKey() without the PRIVATE_KEY override: only the session in
+ * effect, for callers that must sign with the wallet `cmu wallet use` chose.
+ *
+ * @param {object} [options]
+ * @param {boolean} [options.prompt=true] - Set false to skip the password prompt.
+ * @returns {Promise<string | undefined>} The session key, if any.
+ * @throws {Error} When the password would be needed but stdin is not a TTY.
+ */
+export async function resolveSessionKey(
+  options: { prompt?: boolean } = {},
+): Promise<string | undefined> {
   if (cachedKey) {
     return cachedKey;
   }

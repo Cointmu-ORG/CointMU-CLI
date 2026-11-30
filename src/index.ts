@@ -18,7 +18,6 @@ import { consoleCommand } from "./commands/console";
 import { createCommand } from "./commands/create";
 import { deployCommand } from "./commands/deploy";
 import { explorerCommand } from "./commands/explorer";
-import { mineCommand } from "./commands/mine";
 import { networkCommand } from "./commands/network";
 import { nodeCommand } from "./commands/node";
 import { testCommand } from "./commands/test";
@@ -63,7 +62,6 @@ for (const cmd of [
   ariesCommand,
   versionCommand,
   testCommand,
-  mineCommand,
   networkCommand,
   updateCommand,
 ]) {

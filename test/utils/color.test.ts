@@ -79,8 +79,8 @@ describe("stripColorWhenDisabled", () => {
     expect(sink).toHaveBeenCalledWith("[1/2] Auditing ok");
   });
 
-  // A prompt still has to draw under NO_COLOR, and `mine status --watch`
-  // still redraws its line in place.
+  // A prompt still has to draw under NO_COLOR, and a progress line still
+  // redraws in place.
   it("keeps cursor movement and line erasing", () => {
     const { stream, sink } = gated(true, { NO_COLOR: "1" });
 

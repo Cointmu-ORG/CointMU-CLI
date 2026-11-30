@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title desc">
   <title id="title">CointMU CLI</title>
-  <desc id="desc">CointMU logo with the tagline: scaffold, compile, deploy and mine on CointMU from your terminal, next to a terminal running cmu commands.</desc>
+  <desc id="desc">CointMU logo with the tagline: scaffold, compile, test and deploy on CointMU from your terminal, next to a terminal running cmu commands.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0d1640"/>
@@ -60,7 +60,7 @@
   <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
     <text x="268" y="172" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-2">CointMU</text>
     <text x="272" y="214" font-size="28" font-weight="600" fill="url(#accent)" letter-spacing="0.5">Developer CLI</text>
-    <text x="272" y="256" font-size="18" fill="#cbd5e1">Scaffold, compile, deploy and mine.</text>
+    <text x="272" y="256" font-size="18" fill="#cbd5e1">Scaffold, compile, test and deploy.</text>
     <text x="272" y="280" font-size="18" fill="#cbd5e1">All from your terminal.</text>
 
     <g font-size="14" font-weight="600" fill="#e2e8f0">
@@ -73,7 +73,7 @@
       <rect x="524" y="304" width="72" height="30" rx="15" fill="#10b981" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.5"/>
       <text x="560" y="324" text-anchor="middle">wallet</text>
       <rect x="604" y="304" width="62" height="30" rx="15" fill="#f59e0b" fill-opacity="0.14" stroke="#fbbf24" stroke-opacity="0.5"/>
-      <text x="635" y="324" text-anchor="middle">mine</text>
+      <text x="635" y="324" text-anchor="middle">test</text>
     </g>
   </g>
 

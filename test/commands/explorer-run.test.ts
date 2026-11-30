@@ -21,6 +21,7 @@ describe("runExplorer", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     vi.doUnmock("inquirer");
     vi.doUnmock("ethers");
     vi.resetModules();
@@ -155,6 +156,38 @@ describe("runExplorer", () => {
     await expect(run({ block: "1", yes: true })).resolves.toBeUndefined();
     expect(vi.mocked(console.log).mock.calls.join("\n")).toContain(
       "Block 1 on 'local'",
+    );
+  });
+
+  it("-g queries the network `cmu network use` selected, past a cmu.config", async () => {
+    vi.stubEnv("HOME", tmpDir);
+    vi.stubEnv("USERPROFILE", tmpDir);
+    writeConfig();
+    fs.writeFileSync(
+      path.join(tmpDir, ".cmu-networks.json"),
+      JSON.stringify([{ name: "staging", rpcUrl: "http://127.0.0.1:8586" }]),
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, ".cmu-session"),
+      JSON.stringify({ address: "0xTest", activeNetwork: "staging" }),
+    );
+    mockEthers({
+      getBlock: async () => ({
+        number: 1,
+        hash: "0xaaa",
+        parentHash: "0xbbb",
+        timestamp: 1758448800,
+        transactions: [],
+        gasUsed: 0n,
+        gasLimit: 30000000n,
+        miner: "0xccc",
+      }),
+    });
+
+    await run({ block: "1", global: true, yes: true });
+
+    expect(vi.mocked(console.log).mock.calls.join("\n")).toContain(
+      "Block 1 on 'staging'",
     );
   });
 

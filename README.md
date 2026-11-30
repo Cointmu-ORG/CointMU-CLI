@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="CointMU CLI: scaffold, compile, deploy and mine on CointMU from your terminal" width="100%">
+<img src="docs/assets/banner.svg" alt="CointMU CLI: scaffold, compile, test and deploy on CointMU from your terminal" width="100%">
 
 <br>
 
@@ -13,7 +13,7 @@
 [![License: MIT](https://img.shields.io/github/license/Cointmu-ORG/CointMU-CLI?style=for-the-badge&color=a78bfa)](LICENSE)
 
 **The command-line toolkit for building on the CointMU blockchain.**<br>
-Scaffold a project, compile Solidity, deploy, test on a local DevNet, manage wallets and mine, all with `cmu`.
+Scaffold a project, compile Solidity, deploy, test on a local DevNet and manage wallets, all with `cmu`.
 
 [**Docs**](https://coint-mu-docs.vercel.app/docs/cli/overview.html) ·
 [Quick Start](#-quick-start) ·
@@ -56,8 +56,8 @@ npm install -g cointmu-cli
       Named wallets encrypted with AES-256-GCM, one global session with per-folder overrides, and checked coin transfers.
     </td>
     <td width="33%" valign="top">
-      <h3>⛏️ Mining</h3>
-      Start, stop and watch mining on a geth node, with hashrate, blocks mined by your wallet and balance changes.
+      <h3>🌐 Global or project config</h3>
+      Pick a network and wallet once with <code>cmu network use</code> and <code>cmu wallet use</code>, or give a project its own <code>cmu.config</code> and <code>.env</code>.
     </td>
   </tr>
 </table>
@@ -264,7 +264,6 @@ The explorer is read-only: there is no signer, so it never asks for your session
 | `cmu wallet <sub>`     | Create, save, use, list, delete and transfer from wallets   |
 | `cmu network <sub>`    | Save, switch, list, delete and ping RPC networks            |
 | `cmu node <sub>`       | Start a local DevNet or ping the configured RPC             |
-| `cmu mine <sub>`       | Start, stop and watch mining on a geth node                 |
 | `cmu audit`            | Static security analysis of contracts and dependencies      |
 | `cmu update`           | Update the CLI from the npm registry                        |
 | `cmu version`          | Show CLI, runtime and dependency versions                   |
@@ -288,6 +287,7 @@ Options:
 Commands:
   compile [options]           Compiles smart contracts into ABI and bytecode artifacts
   deploy [options]            Executes deployment scripts to broadcast contracts on-chain
+                              (-n <name>: a cmu.config network; -g: the `cmu network use` one)
   console [options]           Opens an interactive REPL against the configured network
   explorer [options]          Queries block and contract information over RPC
   wallet                      Wallet management commands
@@ -308,10 +308,6 @@ Commands:
   audit [options]             Performs static security analysis on contracts and dependencies
   version [options]           Displays detailed CLI, runtime, and dependency versions
   test [options]              Executes the automated smart contract test suite
-  mine                        Mining control commands
-    start [--watch]           Starts mining blocks on the active network using the active wallet
-    stop                      Stops mining blocks on the active network
-    status                    Shows mining state, hashrate, etherbase and your balance
   network [options]           Manage active RPC networks locally
     save <url> -n <name>      Save a new network or update an existing one
                               (--symbol <SYMBOL>: coin symbol amounts are labelled with)
@@ -333,7 +329,7 @@ Commands:
 > `cmu network --save <url> --name <name>`, and so on. `cmu network` on its own
 > still lists the saved networks.
 
-**Coin symbol.** Amounts (`wallet balance`, `wallet transfer`, `mine status`,
+**Coin symbol.** Amounts (`wallet balance`, `wallet transfer`,
 `explorer --contract`) are labelled with the network's symbol. Set it with
 `cmu network save <url> --name <name> --symbol CMU` (1-11 letters or digits,
 stored as typed); saving again without `--symbol` keeps it. A network saved
@@ -361,12 +357,28 @@ them with a `cmu.config.ts` or `cmu.config.js` of its own. `cmu deploy`,
    that file.
 3. **No config and no `-n`.** The local devnet, as before. The network the
    session selected with `cmu network use` is not used here: deploying
-   anywhere but the devnet always takes an explicit `-n`.
+   anywhere but the devnet always takes an explicit `-n` or `-g`.
+
+`-g` (on `cmu deploy`, `cmu console` and `cmu explorer`) uses the network
+selected with `cmu network use`, looked up in `~/.cmu-networks.json`. It skips
+any `cmu.config` network, and cannot be combined with `-n`. With no network
+selected, it stops and says so. `deploy -g` and `console -g` sign only with the
+wallet selected with `cmu wallet use`: `PRIVATE_KEY` (including one from
+`.env`) and `wallet.privateKey` in `cmu.config` are ignored, with a warning for
+`PRIVATE_KEY`.
 
 ```bash
 cmu network save https://rpc.example.com --name testnet --symbol CMU
-cmu deploy -n testnet      # in a folder without cmu.config
+cmu network use testnet
+cmu wallet use deployer
+cmu deploy -g              # deploys to testnet
+cmu deploy -n testnet      # same network by name, in a folder without cmu.config
+cmu deploy -n mainnet      # in a folder with cmu.config: its networks.mainnet
 ```
+
+The signing key follows the same order: `wallet.privateKey` in `cmu.config`,
+else `PRIVATE_KEY` (from `.env` or the environment), else the wallet selected
+with `cmu wallet use`.
 
 `~/.cmu-networks.json` stores no chain ID, so for a saved network `cmu deploy`
 asks the node for it before running any deploy script, and passes it on as
@@ -607,44 +619,14 @@ then waits up to 120 seconds for one confirmation and prints the block
 and the new balance. If no confirmation comes, the hint depends on the
 node: the local DevNet mines each transaction at once, so a timeout there
 means the node stopped or dropped it; a geth node only makes blocks while it
-mines, so check `cmu mine status` first (`cmu mine start` moves that node's
-etherbase for everyone). Either way, check `cmu wallet balance` before sending
-again.
+mines, so one that is not mining leaves it pending until its operator starts.
+Either way, check `cmu wallet balance` before sending again.
 
 | Exit code | Meaning                                                                                                                                                                                                                                                  |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`       | Sent and confirmed in a block.                                                                                                                                                                                                                           |
 | `1`       | **Nothing was sent**: refused, aborted, or failed before sending. There are two exceptions, and the error says which: a transaction that was mined but reverted (the fee was paid), and a network error while broadcasting (it may still have gone out). |
 | `2`       | The transaction **was sent but is not confirmed yet**. Do **not** retry before checking `cmu wallet balance`: a retry can send the funds twice.                                                                                                          |
-
-## ⛏️ Mining
-
-```bash
-cmu mine start            # point the etherbase at the session wallet and start
-cmu mine start --watch    # same, then keep watching progress
-cmu mine status           # one-shot, read-only, no password
-cmu mine stop
-```
-
-`cmu mine` needs a geth node with the `miner` API enabled. The local DevNet
-mines a block for each transaction by itself and has no miner API, so
-`start` and `stop` say so there. `status` still works on the DevNet and
-shows `n/a` for what it cannot report.
-
-The etherbase and the miner are **node-wide**: `mine start` moves the
-rewards to your wallet for everyone, and `mine stop` stops mining for
-everyone. When the node is already mining to another address, `mine start`
-warns before taking it over.
-
-`--watch` polls every few seconds and shows the height, the hashrate, the
-blocks mined by your wallet since the watch started, and your balance. It
-also prints a line when the etherbase moves to someone else or comes back,
-when mining stops, after a reorg, and when the connection drops and comes
-back. The **balance change** counts block rewards, uncle rewards and fees,
-plus any transfer in or out, so it is not the same thing as the reward.
-Ctrl-C leaves the watch only: **mining keeps running** until
-`cmu mine stop`. Without a terminal, `--watch` prints one line per event
-instead of redrawing.
 
 ## 🔄 Updating
 

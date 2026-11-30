@@ -71,7 +71,6 @@ async function cli(...argv: string[]): Promise<void> {
     // `wallet create` shares its name with the top-level `create`.
     ["wallet", ["list", "create"]],
     ["node", ["start"]],
-    ["mine", ["start"]],
   ] as const) {
     const parent = program.command(group);
     for (const sub of subs) parent.command(sub).action(noop);
@@ -113,7 +112,6 @@ describe("update notice", () => {
     "wallet list",
     "wallet create",
     "node start",
-    "mine start",
   ])("is never loaded for `cmu %s`", async (command) => {
     await cli(...command.split(" "));
 

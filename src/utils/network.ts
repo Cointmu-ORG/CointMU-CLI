@@ -1,7 +1,12 @@
 import { resolveDeployTarget, type DeployTarget } from "./deployTarget";
 import { loadNetworks, type NetworkEntry } from "./networkStorage";
 import { LOCAL_NETWORK_NAME } from "./defaults";
-import { readSession, requireSession, resolvePrivateKey } from "./session";
+import {
+  readSession,
+  requireSession,
+  resolvePrivateKey,
+  resolveSessionKey,
+} from "./session";
 
 export interface NetworkConfig {
   name: string;
@@ -94,7 +99,8 @@ export async function getDynamicNetwork(
 
 /**
  * Adds the signing key to a resolved target: config.wallet.privateKey, else
- * PRIVATE_KEY, else the session (which may prompt for its password).
+ * PRIVATE_KEY, else the session (which may prompt for its password). A -g
+ * target signs with the session only.
  *
  * @param {DeployTarget} target - From resolveDeployTarget().
  * @param {object} [options]
@@ -105,11 +111,21 @@ export async function withDeployKey(
   target: DeployTarget,
   options: { noPrompt?: boolean } = {},
 ): Promise<NetworkConfig> {
-  const { configKey, ...network } = target;
+  const { configKey, keySource, ...network } = target;
+  const prompt = !options.noPrompt;
+  if (keySource === "session") {
+    // -g signs with the wallet `cmu wallet use` chose, as `wallet transfer`
+    // does: index.ts loads the project's .env on every run.
+    if (process.env.PRIVATE_KEY) {
+      console.log(
+        "\x1b[33mwarning:\x1b[0m PRIVATE_KEY is set (environment or .env) - -g ignores it and signs with the session wallet.",
+      );
+    }
+    return { ...network, privateKey: await resolveSessionKey({ prompt }) };
+  }
   return {
     ...network,
-    privateKey:
-      configKey || (await resolvePrivateKey({ prompt: !options.noPrompt })),
+    privateKey: configKey || (await resolvePrivateKey({ prompt })),
   };
 }
 

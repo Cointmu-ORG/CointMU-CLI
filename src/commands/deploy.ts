@@ -6,7 +6,10 @@ import { startRecording } from "../utils/deployments";
 import { fail } from "../utils/errors";
 import { run } from "../utils/exec";
 import { maskUrl } from "../utils/maskUrl";
-import { resolveAroundTrust } from "../utils/deployTarget";
+import {
+  globalNetworkOption,
+  resolveCommandTarget,
+} from "../utils/deployTarget";
 import { withDeployKey } from "../utils/network";
 import { confirmProjectTrust } from "../utils/trust";
 import { runCompile } from "./compile";
@@ -17,6 +20,8 @@ interface DeployOptions {
   config?: boolean;
   ping?: boolean;
   network?: string;
+  /** -g: the network `cmu network use` selected, from ~/.cmu-networks.json. */
+  global?: boolean;
   verbose?: boolean;
   yes?: boolean;
 }
@@ -137,15 +142,15 @@ export async function runDeploy(options: DeployOptions): Promise<void> {
   const dryRun = Boolean(options.config || options.ping);
   // The network is resolved before compiling, so a bad -n never costs a
   // compile - and, without a cmu.config, not even the trust prompt.
-  const target = await resolveAroundTrust(options.network, (configPath) =>
+  const confirm = (configPath: string | null) =>
     confirmProjectTrust(
       [
         configPath,
         ...(dryRun ? [] : scripts.map((s) => path.join(deployDir, s))),
       ],
       { yes: options.yes },
-    ),
-  );
+    );
+  const target = await resolveCommandTarget(options, confirm);
 
   console.log("Compiling contracts...");
   // Compile failures keep reporting themselves as "compile failed" rather than
@@ -266,6 +271,11 @@ export const deployCommand = new Command("deploy")
   .option("-c, --config", "Show the resolved deploy configuration and exit")
   .option("-p, --ping", "Ping the configured RPC endpoint and exit")
   .option("-n, --network <name>", "Network to deploy to")
+  .addOption(
+    globalNetworkOption(
+      "Deploy to the network selected with `cmu network use`, signing with the `cmu wallet use` wallet",
+    ),
+  )
   .option(
     "-y, --yes",
     "Skip the confirmation prompt before executing project code",

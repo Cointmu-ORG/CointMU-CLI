@@ -3,6 +3,7 @@ import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
 import { stripVTControlCharacters } from "util";
+import { TEST_PBKDF2_ITERATIONS } from "../helpers/testPbkdf2";
 
 // ~/.cmu-networks.json stores no chain ID, so `cmu deploy -n <saved>` reads it
 // from the node before any deploy script runs. CMU_CHAIN_ID must never reach a
@@ -14,6 +15,10 @@ const KEY =
 const DEPLOYER = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const TOKEN_BYTECODE = "60aa01";
 const STAGING_URL = "http://127.0.0.1:8586";
+// well-known Hardhat test key #2 — never fund this
+const OTHER_KEY =
+  "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a";
+const SESSION_PASSWORD = "correct horse battery staple";
 
 describe("runDeploy chain ID", () => {
   let tmpDir: string;
@@ -128,6 +133,50 @@ describe("runDeploy chain ID", () => {
     expect(
       fs.existsSync(path.join(tmpDir, "deployments", "staging", "Token.json")),
     ).toBe(true);
+  });
+
+  it("-g deploys to the `cmu network use` network with the session wallet, past cmu.config and PRIVATE_KEY", async () => {
+    const { encryptSessionKey } = await import("../../src/utils/session");
+    fs.writeFileSync(
+      path.join(tmpDir, ".cmu-session"),
+      JSON.stringify({
+        address: DEPLOYER,
+        activeNetwork: "staging",
+        ...encryptSessionKey(SESSION_PASSWORD, KEY, TEST_PBKDF2_ITERATIONS),
+      }),
+    );
+    writeConfig(`local: { url: "http://127.0.0.1:8585", chainId: 1912 }`);
+    vi.stubEnv("PRIVATE_KEY", OTHER_KEY);
+    vi.doMock("inquirer", () => ({
+      default: { prompt: async () => ({ password: SESSION_PASSWORD }) },
+    }));
+    const realIsTTY = process.stdin.isTTY;
+    process.stdin.isTTY = true;
+
+    try {
+      await runDeploy({ global: true });
+    } finally {
+      process.stdin.isTTY = realIsTTY;
+      vi.doUnmock("inquirer");
+    }
+
+    expect(scriptEnvs).toHaveLength(1);
+    expect(scriptEnvs[0].CMU_RPC_URL).toBe(STAGING_URL);
+    expect(scriptEnvs[0].PRIVATE_KEY).toBe(KEY);
+    expect(logged).toContain("Network      : staging");
+    expect(logged.join("\n")).toContain(
+      "PRIVATE_KEY is set (environment or .env) - -g ignores it and signs with the session wallet.",
+    );
+  });
+
+  it("refuses -g together with -n before doing anything", async () => {
+    const { deployCommand } = await import("../../src/commands/deploy");
+    deployCommand.exitOverride().configureOutput({ writeErr: () => {} });
+
+    expect(() =>
+      deployCommand.parse(["-g", "-n", "staging"], { from: "user" }),
+    ).toThrow(/'-g, --global' cannot be used with option '-n, --network/);
+    expect(scriptEnvs).toEqual([]);
   });
 
   it("stops before any script when the node cannot be reached, with the url masked", async () => {

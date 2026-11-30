@@ -1,4 +1,5 @@
 import * as path from "path";
+import { Option } from "commander";
 import {
   coinSymbol,
   DEFAULT_SYMBOL,
@@ -16,6 +17,7 @@ import {
   NETWORKS_FILE_LABEL,
   type NetworkEntry,
 } from "./networkStorage";
+import { readSession } from "./session";
 import {
   findProjectConfig,
   JS_CONFIG_FILE,
@@ -38,6 +40,8 @@ export interface DeployTarget {
   symbol: string;
   /** config.wallet.privateKey, when the project config sets one. */
   configKey?: string;
+  /** "session" for -g: sign only with the `cmu wallet use` wallet. */
+  keySource?: "session";
 }
 
 const LOCAL_TARGET: DeployTarget = {
@@ -66,7 +70,8 @@ export function describeConfigSource(configPath: string | null): string {
  * does not define is an error even if ~/.cmu-networks.json saves one by that
  * name. Without one, `-n <name>` is looked up in ~/.cmu-networks.json. With
  * neither `-n` nor a config, this is the local devnet - never the session's
- * active network, so reaching a real network always takes an explicit -n.
+ * active network: reaching a real network always takes an explicit -n or -g
+ * (see resolveGlobalTarget()).
  *
  * NOTE: with a config, this require()s it, which runs project code. Callers
  * must have passed it through confirmProjectTrust() first. Without one it
@@ -99,6 +104,69 @@ export async function resolveDeployTarget(
   // Named after the file actually loaded: a `cmu create -l javascript`
   // project has no cmu.config.ts to go and edit.
   return resolveProjectTarget(config, path.basename(configPath), targetNetwork);
+}
+
+/**
+ * The network `cmu network use` selected, from ~/.cmu-networks.json, for
+ * `-g`. It skips cmu.config entirely, so it reads only JSON and is safe to
+ * run before the trust prompt.
+ *
+ * @returns {Promise<DeployTarget>} The selected network, with no chain ID.
+ * @throws {Error} When no network is selected, or it cannot be resolved.
+ */
+export async function resolveGlobalTarget(): Promise<DeployTarget> {
+  const activeNetwork = (await readSession())?.activeNetwork;
+  if (!activeNetwork) {
+    throw new Error(
+      "-g needs an active network, but none is selected.\n" +
+        "\x1b[2mhint:\x1b[0m select one with `cmu network use <name>`, or use -n <name>.",
+    );
+  }
+  return { ...(await resolveSavedTarget(activeNetwork)), keySource: "session" };
+}
+
+/**
+ * resolveAroundTrust() for `-g`: the global target reads only JSON, so it is
+ * resolved before `confirm` and a missing selection never costs a prompt.
+ *
+ * @param {Function} confirm - The caller's confirmProjectTrust() call.
+ * @returns {Promise<DeployTarget>} The selected network, without a key.
+ * @throws {Error} When the network cannot be resolved or trust is refused.
+ */
+export async function resolveGlobalAroundTrust(
+  confirm: (configPath: string | null) => Promise<void>,
+): Promise<DeployTarget> {
+  const target = await resolveGlobalTarget();
+  await confirm(findProjectConfig());
+  return target;
+}
+
+/**
+ * The -g/-n choice every network command makes: -g is the global network,
+ * anything else goes through resolveAroundTrust().
+ *
+ * @param {object} options - The command's -n and -g values.
+ * @param {Function} confirm - The caller's confirmProjectTrust() call.
+ * @returns {Promise<DeployTarget>} The resolved network, without a key.
+ * @throws {Error} When the network cannot be resolved or trust is refused.
+ */
+export function resolveCommandTarget(
+  options: { network?: string; global?: boolean },
+  confirm: (configPath: string | null) => Promise<void>,
+): Promise<DeployTarget> {
+  return options.global
+    ? resolveGlobalAroundTrust(confirm)
+    : resolveAroundTrust(options.network, confirm);
+}
+
+/**
+ * The shared `-g, --global` option; commander refuses it next to -n.
+ *
+ * @param {string} description - What -g does for this command.
+ * @returns {Option} The option to addOption().
+ */
+export function globalNetworkOption(description: string): Option {
+  return new Option("-g, --global", description).conflicts("network");
 }
 
 /**

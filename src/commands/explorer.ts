@@ -5,12 +5,17 @@ import {
   type DeploymentRecord,
 } from "../utils/deployments";
 import { fail } from "../utils/errors";
-import { resolveAroundTrust } from "../utils/deployTarget";
+import {
+  globalNetworkOption,
+  resolveCommandTarget,
+} from "../utils/deployTarget";
 import { confirmProjectTrust } from "../utils/trust";
 import { pingNetwork } from "./deploy";
 
 interface ExplorerOptions {
   network?: string;
+  /** -g: the network `cmu network use` selected. */
+  global?: boolean;
   /** Commander hands over the raw string; parseBlockNumber() validates it. */
   block?: string;
   contract?: string;
@@ -177,7 +182,7 @@ export async function runExplorer(
   // Without a config, a bad -n fails before the gate.
   // Read-only by nature - there is no signer here - so no key is resolved,
   // the encrypted session is never touched and no password prompt fires.
-  const network = await resolveAroundTrust(options.network, (configPath) =>
+  const network = await resolveCommandTarget(options, (configPath) =>
     confirmProjectTrust([configPath], {
       yes: options.yes,
       variant: "readOnly",
@@ -230,6 +235,9 @@ export const explorerCommand = new Command("explorer")
   .option("-b, --block <number>", "Block number to look up")
   .option("-c, --contract <address>", "Contract address to look up")
   .option("-n, --network <name>", "Network to query")
+  .addOption(
+    globalNetworkOption("Query the network selected with `cmu network use`"),
+  )
   .option(
     "-y, --yes",
     "Skip the confirmation prompt before executing project code",
