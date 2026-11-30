@@ -1,7 +1,7 @@
 import * as crypto from "crypto";
 import { existsSync } from "fs";
 import { chmod, readFile, rename, rm, writeFile } from "fs/promises";
-import { getSessionFilePath } from "./sessionLocation";
+import { describeSessionFile, getSessionFilePath } from "./sessionLocation";
 
 export { getSessionFilePath } from "./sessionLocation";
 
@@ -62,6 +62,9 @@ export interface EncryptedKey {
   iterations: number;
 }
 
+/** What readSession() throws for a session file that is not valid JSON. */
+export class UnparseableSessionError extends Error {}
+
 /**
  * The parsed session in effect - this folder's .cmu-session, else
  * ~/.cmu-session - or null when there is none.
@@ -75,12 +78,23 @@ export interface EncryptedKey {
  * @param {string} [sessionFile] - The file to read; defaults to the one in
  *   effect (see getSessionFilePath()).
  * @returns {Promise<SessionData | null>} The session, or null if absent.
+ * @throws {UnparseableSessionError} When the file is not valid JSON.
  */
 export async function readSession(
   sessionFile: string = getSessionFilePath(),
 ): Promise<SessionData | null> {
   if (!existsSync(sessionFile)) return null;
-  return JSON.parse(await readFile(sessionFile, "utf8"));
+  const text = await readFile(sessionFile, "utf8");
+  try {
+    return JSON.parse(text);
+  } catch {
+    // No `cause`: V8's JSON error quotes the text around the fault, ciphertext
+    // included, and --verbose would print it.
+    throw new UnparseableSessionError(
+      `could not read ${describeSessionFile(sessionFile)}: it is not valid JSON.\n` +
+        "\x1b[2mhint:\x1b[0m fix it by hand, or run `cmu wallet use <name>` to write a fresh one.",
+    );
+  }
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   readSession,
   SESSION_FILE_MODE,
   type SessionData,
+  UnparseableSessionError,
   writeSessionFile,
 } from "../../utils/session";
 import {
@@ -72,9 +73,8 @@ export const UNPARSEABLE_SESSION = Symbol("unparseable .cmu-session");
 
 /**
  * readSession(), with a file that does not parse returned as
- * UNPARSEABLE_SESSION instead of thrown. V8's JSON error quotes the text
- * around the fault, ciphertext included, so it must not reach the output,
- * nor --verbose as the `cause` of another error.
+ * UNPARSEABLE_SESSION instead of thrown, for callers that say more about it
+ * than readSession()'s own error does.
  *
  * @param {string} [sessionFile] - The file to read; default: the one in effect.
  * @returns {Promise<SessionData | null | typeof UNPARSEABLE_SESSION>} The
@@ -87,7 +87,7 @@ export async function parseSession(
   try {
     return await readSession(sessionFile);
   } catch (error) {
-    if (error instanceof SyntaxError) return UNPARSEABLE_SESSION;
+    if (error instanceof UnparseableSessionError) return UNPARSEABLE_SESSION;
     throw error;
   }
 }

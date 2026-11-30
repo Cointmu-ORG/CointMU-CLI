@@ -10,6 +10,11 @@ import {
 } from "../../src/utils/session";
 import { makeSession } from "../helpers/sessionEnv";
 
+/** What a corrupt ./.cmu-session reads as, wherever it is read (#290). */
+const UNREADABLE_LOCAL =
+  "could not read ./.cmu-session: it is not valid JSON.\n" +
+  "\x1b[2mhint:\x1b[0m fix it by hand, or run `cmu wallet use <name>` to write a fresh one.";
+
 /** An empty HOME, so a folder without .cmu-session has no global one to fall back to. */
 function stubEmptyHome(): string {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-empty-home-"));
@@ -52,6 +57,30 @@ describe("readSession", () => {
     fs.writeFileSync(path.join(tmpDir, ".cmu-session"), "{ not json");
 
     await expect(readSession()).rejects.toThrow();
+  });
+
+  // Issue #290: every caller but `wallet use` passed V8's SyntaxError on, with
+  // no file name - and V8 quotes the text around the fault, ciphertext included.
+  it("names a corrupt session file without quoting it", async () => {
+    fs.writeFileSync(
+      path.join(tmpDir, ".cmu-session"),
+      '{"encryptedKey": c0ffee}',
+    );
+
+    const error = (await readSession().catch((e: Error) => e)) as Error;
+
+    expect(error.message).toBe(UNREADABLE_LOCAL);
+    expect(error.message).not.toContain("c0ffee");
+    // --verbose prints the cause too.
+    expect(error.cause).toBeUndefined();
+  });
+
+  it("names the global session when that is the corrupt one", async () => {
+    fs.writeFileSync(path.join(home, ".cmu-session"), "{ not json");
+
+    await expect(readSession()).rejects.toThrow(
+      "could not read ~/.cmu-session: it is not valid JSON.",
+    );
   });
 
   it("follows the working directory rather than caching the first path", async () => {
@@ -112,7 +141,7 @@ describe("requireSession", () => {
   it("still throws on a corrupt session rather than calling it missing", async () => {
     fs.writeFileSync(path.join(tmpDir, ".cmu-session"), "{ not json");
 
-    await expect(requireSession()).rejects.toThrow(SyntaxError);
+    await expect(requireSession()).rejects.toThrow(UNREADABLE_LOCAL);
   });
 });
 
@@ -178,5 +207,15 @@ describe("getDynamicNetwork", () => {
     const network = await getDynamicNetwork("local");
 
     expect(network).toEqual({ name: "local", rpcUrl: "http://127.0.0.1:1" });
+  });
+
+  // activeNetworkName() said it never throws; a corrupt session still does,
+  // but now with the file named (#290).
+  it("names a corrupt session when no network is given", async () => {
+    fs.writeFileSync(path.join(tmpDir, ".cmu-session"), "{ not json");
+
+    const { getDynamicNetwork } = await import("../../src/utils/network");
+
+    await expect(getDynamicNetwork()).rejects.toThrow(UNREADABLE_LOCAL);
   });
 });
