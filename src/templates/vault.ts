@@ -84,7 +84,7 @@ contract StandardVault {
             data: _data,
             executed: false,
             confirmations: 0,
-            eta: block.timestamp + delay
+            eta: 0
         }));
 
         uint256 txId = transactions.length - 1;
@@ -93,7 +93,8 @@ contract StandardVault {
     }
 
     /**
-     * @dev Confirms a pending transaction.
+     * @dev Confirms a pending transaction. The confirmation that reaches the
+     * quorum starts the timelock, so the delay always follows approval.
      * @param _txId uint256 The ID of the transaction to confirm.
      */
     function confirm(uint256 _txId) external onlyOwner txExists(_txId) {
@@ -103,12 +104,16 @@ contract StandardVault {
 
         confirmedBy[_txId][msg.sender] = true;
         transaction.confirmations += 1;
+        if (transaction.confirmations == required) {
+            transaction.eta = block.timestamp + delay;
+        }
 
         emit Confirmed(_txId, msg.sender);
     }
 
     /**
-     * @dev Executes a transaction once it has enough confirmations and the timelock has passed.
+     * @dev Executes a transaction once it has enough confirmations and the
+     * timelock, started when it reached the quorum, has passed.
      * @param _txId uint256 The ID of the transaction to execute.
      */
     function execute(uint256 _txId) external onlyOwner txExists(_txId) {
