@@ -257,6 +257,62 @@ describe("runCompile artifact shape", () => {
   });
 });
 
+// Issue #285: contracts/ was read flat, so contracts in subfolders were skipped
+// and relative imports into them did not resolve.
+describe("runCompile subfolders", () => {
+  let tmpDir: string;
+  const header = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n";
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-compile-nested-"));
+    fs.mkdirSync(path.join(tmpDir, "contracts", "utils"), { recursive: true });
+    vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  function writeContract(relPath: string, body: string): void {
+    fs.writeFileSync(path.join(tmpDir, "contracts", relPath), header + body);
+  }
+
+  function artifactExists(name: string): boolean {
+    return fs.existsSync(path.join(tmpDir, "artifacts", `${name}.json`));
+  }
+
+  it("compiles a contract that lives in a subfolder", async () => {
+    writeContract("Token.sol", "contract Token {}\n");
+    writeContract("utils/Nft.sol", "contract Nft {}\n");
+
+    const { runCompile } = await import("../../src/commands/compile");
+    await runCompile();
+
+    expect(artifactExists("Token")).toBe(true);
+    expect(artifactExists("Nft")).toBe(true);
+  });
+
+  it("resolves a relative import into a subfolder", async () => {
+    writeContract(
+      "Token.sol",
+      'import "./utils/Lib.sol";\ncontract Token { function f() public pure returns (uint256) { return Lib.one(); } }\n',
+    );
+    writeContract(
+      "utils/Lib.sol",
+      "library Lib { function one() internal pure returns (uint256) { return 1; } }\n",
+    );
+
+    const { runCompile } = await import("../../src/commands/compile");
+    await expect(runCompile()).resolves.toBeUndefined();
+
+    expect(artifactExists("Token")).toBe(true);
+    expect(artifactExists("Lib")).toBe(true);
+  });
+});
+
 // Issue #283: git keeps symlinks, so a cloned project could ship artifacts/
 // (or one artifact file) as a link and have compile overwrite files elsewhere,
 // with no prompt when the project has no cmu.config.

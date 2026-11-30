@@ -99,8 +99,12 @@ export async function runCompile(
     );
   }
 
-  const files = await readdir(contractsDir);
-  const solFiles = files.filter((f: string) => f.endsWith(".sol"));
+  // Recursive, and keyed by the path under contracts/ with "/" separators, so
+  // solc resolves relative imports between them by itself (issue #285).
+  const files = await readdir(contractsDir, { recursive: true });
+  const solFiles = files
+    .filter((f) => f.endsWith(".sol"))
+    .map((f) => f.split(path.sep).join("/"));
 
   if (solFiles.length === 0) {
     console.log("No Solidity files found in contracts/.");
