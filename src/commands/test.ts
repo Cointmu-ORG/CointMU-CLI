@@ -10,12 +10,31 @@ import {
 } from "../utils/hardhat";
 import { startRpcProxy } from "../utils/rpcProxy";
 import { LOCAL_CHAIN_ID } from "../utils/defaults";
+import {
+  findExistingFiles,
+  findPackageJsonWithKey,
+} from "../utils/projectFiles";
 import { confirmProjectTrust, findProjectConfig } from "../utils/trust";
 import { runCompile } from "./compile";
 
 const TEST_PORT = 8555;
 const TEST_HOST = "127.0.0.1";
 const TEST_DIR_NAME = "test";
+
+/**
+ * The config files mocha reads from the cwd (mocha's own CONFIG_FILES), plus
+ * the `mocha` key of package.json. Their `require` and `spec` options load any
+ * module, so each one is project code for the trust prompt (issue #282).
+ */
+const MOCHA_CONFIG_FILES = [
+  ".mocharc.cjs",
+  ".mocharc.js",
+  ".mocharc.mjs",
+  ".mocharc.yaml",
+  ".mocharc.yml",
+  ".mocharc.jsonc",
+  ".mocharc.json",
+] as const;
 
 /**
  * Prints per-transaction gas usage for every block the test run produced.
@@ -128,10 +147,23 @@ export async function runTest(
     .filter((f) => f.endsWith(ext))
     .sort((a, b) => a.localeCompare(b))
     .map((f) => path.join(testDir, f));
-  await confirmProjectTrust([findProjectConfig(), ...testFiles], {
-    yes: options.yes,
-    variant: "test",
-  });
+  // An empty list would skip the prompt, yet mocha would still start and load
+  // its own config, which can require anything (issue #282).
+  if (testFiles.length === 0) {
+    throw new Error(
+      `no test files in ${testDir}: found no ${ext} files for mocha to run.\n` +
+        "\x1b[2mhint:\x1b[0m add .ts or .js test files under test/.",
+    );
+  }
+  await confirmProjectTrust(
+    [
+      findProjectConfig(),
+      ...findExistingFiles(MOCHA_CONFIG_FILES),
+      findPackageJsonWithKey("mocha"),
+      ...testFiles,
+    ],
+    { yes: options.yes, variant: "test" },
+  );
 
   console.log("Compiling contracts...");
   // Compile failures keep reporting themselves as "compile failed" rather than
