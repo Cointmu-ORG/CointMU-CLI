@@ -257,6 +257,225 @@ describe("runCompile artifact shape", () => {
   });
 });
 
+// Issue #285: contracts/ was read flat, so contracts in subfolders were skipped
+// and relative imports into them did not resolve.
+describe("runCompile subfolders", () => {
+  let tmpDir: string;
+  const header = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n";
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-compile-nested-"));
+    fs.mkdirSync(path.join(tmpDir, "contracts", "utils"), { recursive: true });
+    vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  function writeContract(relPath: string, body: string): void {
+    fs.writeFileSync(path.join(tmpDir, "contracts", relPath), header + body);
+  }
+
+  function artifactExists(name: string): boolean {
+    return fs.existsSync(path.join(tmpDir, "artifacts", `${name}.json`));
+  }
+
+  it("compiles a contract that lives in a subfolder", async () => {
+    writeContract("Token.sol", "contract Token {}\n");
+    writeContract("utils/Nft.sol", "contract Nft {}\n");
+
+    const { runCompile } = await import("../../src/commands/compile");
+    await runCompile();
+
+    expect(artifactExists("Token")).toBe(true);
+    expect(artifactExists("Nft")).toBe(true);
+  });
+
+  it("resolves a relative import into a subfolder", async () => {
+    writeContract(
+      "Token.sol",
+      'import "./utils/Lib.sol";\ncontract Token { function f() public pure returns (uint256) { return Lib.one(); } }\n',
+    );
+    writeContract(
+      "utils/Lib.sol",
+      "library Lib { function one() internal pure returns (uint256) { return 1; } }\n",
+    );
+
+    const { runCompile } = await import("../../src/commands/compile");
+    await expect(runCompile()).resolves.toBeUndefined();
+
+    expect(artifactExists("Token")).toBe(true);
+    expect(artifactExists("Lib")).toBe(true);
+  });
+
+  // On Windows readdir returns "utils\Lib.sol"; the source must still be keyed
+  // "utils/Lib.sol" for the import to resolve. Simulated here on every OS.
+  describe("with Windows path separators", () => {
+    beforeEach(() => {
+      vi.resetModules();
+      vi.doMock("path", async (importOriginal) => ({
+        ...(await importOriginal<typeof import("path")>()),
+        sep: "\\",
+      }));
+      vi.doMock("fs/promises", async (importOriginal) => {
+        const real = await importOriginal<typeof import("fs/promises")>();
+        const readdir = async (dir: string, options: object) =>
+          (await real.readdir(dir, options)).map((f) =>
+            String(f).replaceAll("/", "\\"),
+          );
+        return { ...real, readdir };
+      });
+    });
+
+    afterEach(() => {
+      vi.doUnmock("path");
+      vi.doUnmock("fs/promises");
+      vi.resetModules();
+    });
+
+    it("keys a nested source with / so its import resolves", async () => {
+      writeContract(
+        "Token.sol",
+        'import "./utils/Lib.sol";\ncontract Token {}\n',
+      );
+      writeContract("utils/Lib.sol", "library Lib {}\n");
+
+      const { runCompile } = await import("../../src/commands/compile");
+      await expect(runCompile()).resolves.toBeUndefined();
+
+      expect(artifactExists("Lib")).toBe(true);
+    });
+  });
+});
+
+// Issue #286: artifacts are keyed by contract name alone, so a second contract
+// of the same name silently overwrote the first one's ABI and bytecode.
+describe("runCompile duplicate contract names", () => {
+  let tmpDir: string;
+  const header = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n";
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-compile-dup-"));
+    fs.mkdirSync(path.join(tmpDir, "contracts"));
+    vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("fails, names both files, and writes no artifact", async () => {
+    fs.writeFileSync(
+      path.join(tmpDir, "contracts", "A.sol"),
+      `${header}contract Vault { uint256 public a = 1; }\n`,
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "contracts", "B.sol"),
+      `${header}contract Vault { uint256 public b = 2; }\n`,
+    );
+
+    const { runCompile } = await import("../../src/commands/compile");
+    const result = runCompile();
+
+    await expect(result).rejects.toThrow(/contract 'Vault' is defined in both/);
+    await expect(result).rejects.toThrow(/A\.sol/);
+    await expect(result).rejects.toThrow(/B\.sol/);
+    await expect(result).rejects.toThrow(/rename one of them/);
+    await expect(result).rejects.not.toThrow(/imported package/);
+    expect(fs.existsSync(path.join(tmpDir, "artifacts"))).toBe(false);
+  });
+
+  function write(relPath: string, body: string): void {
+    fs.mkdirSync(path.dirname(path.join(tmpDir, relPath)), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, relPath), header + body);
+  }
+
+  // Hardhat-style root import: solc loads contracts/Base.sol a second time under
+  // that name. Same file, so it compiles as before this check: the later copy
+  // of the artifact overwrites the earlier one. solc orders its output by
+  // source name, so "token/Base.sol" puts the "contracts/" copy first.
+  it.each(["Base.sol", "token/Base.sol"])(
+    'still compiles a project that imports "contracts/%s"',
+    async (baseFile) => {
+      write(`contracts/${baseFile}`, "contract Base {}\n");
+      write(
+        "contracts/Child.sol",
+        `import "contracts/${baseFile}";\ncontract Child is Base {}\n`,
+      );
+
+      const { runCompile } = await import("../../src/commands/compile");
+      await expect(runCompile()).resolves.toBeUndefined();
+
+      expect(fs.existsSync(path.join(tmpDir, "artifacts", "Base.json"))).toBe(
+        true,
+      );
+      expect(fs.existsSync(path.join(tmpDir, "artifacts", "Child.json"))).toBe(
+        true,
+      );
+    },
+  );
+
+  it("fails on a project contract named like one from an imported package", async () => {
+    write(
+      "node_modules/@openzeppelin/contracts/access/Ownable.sol",
+      "contract Ownable {}\n",
+    );
+    write("contracts/Ownable.sol", "contract Ownable {}\n");
+    write(
+      "contracts/App.sol",
+      'import "@openzeppelin/contracts/access/Ownable.sol";\ncontract App {}\n',
+    );
+
+    const { runCompile } = await import("../../src/commands/compile");
+    const result = runCompile();
+
+    await expect(result).rejects.toThrow(
+      /contract 'Ownable' is defined in both/,
+    );
+    await expect(result).rejects.toThrow(
+      /@openzeppelin\/contracts\/access\/Ownable\.sol is not in contracts\/: it comes from an imported package \(e\.g\. OpenZeppelin\)/,
+    );
+    expect(fs.existsSync(path.join(tmpDir, "artifacts"))).toBe(false);
+  });
+
+  // "contracts/Base.sol" is only the same file as "Base.sol" when solc loaded it
+  // through findImports. Here it is a real second file, contracts/contracts/.
+  it("fails when contracts/contracts/Base.sol is a second file", async () => {
+    write("contracts/Base.sol", "contract Base {}\n");
+    write("contracts/contracts/Base.sol", "contract Base { uint256 x; }\n");
+
+    const { runCompile } = await import("../../src/commands/compile");
+    await expect(runCompile()).rejects.toThrow(
+      /contract 'Base' is defined in both/,
+    );
+    expect(fs.existsSync(path.join(tmpDir, "artifacts"))).toBe(false);
+  });
+
+  // With no contracts/Base.sol, "contracts/Base.sol" falls through to
+  // node_modules/ and "Base.sol" to the project root: two different files.
+  it("fails when the two names resolve outside contracts/", async () => {
+    write("Base.sol", "contract Base {}\n");
+    write("node_modules/contracts/Base.sol", "contract Base { uint256 x; }\n");
+    write("contracts/App.sol", 'import "Base.sol";\ncontract App {}\n');
+    write(
+      "contracts/Other.sol",
+      'import "contracts/Base.sol";\ncontract Other {}\n',
+    );
+
+    const { runCompile } = await import("../../src/commands/compile");
+    await expect(runCompile()).rejects.toThrow(
+      /contract 'Base' is defined in both/,
+    );
+    expect(fs.existsSync(path.join(tmpDir, "artifacts"))).toBe(false);
+  });
+});
+
 // Issue #283: git keeps symlinks, so a cloned project could ship artifacts/
 // (or one artifact file) as a link and have compile overwrite files elsewhere,
 // with no prompt when the project has no cmu.config.
