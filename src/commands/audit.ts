@@ -1,6 +1,50 @@
 import { Command } from "commander";
 import { fail } from "../utils/errors";
 import { CommandExitError, run, startFailure } from "../utils/exec";
+import {
+  findExistingFiles,
+  findPackageJsonWithKey,
+} from "../utils/projectFiles";
+import { confirmProjectTrust } from "../utils/trust";
+
+/**
+ * Project files that decide what code the audit runs (issue #284): the npm
+ * config (registry, script shell) used by npm and npx, every config solhint
+ * 6 searches for, and the solhint binary npx prefers over a fresh download.
+ * solhint also resolves plugins and shareable configs from node_modules.
+ */
+const AUDIT_CODE_FILES = [
+  ".npmrc",
+  ".solhint.json",
+  ".solhintrc",
+  ".solhintrc.json",
+  ".solhintrc.yaml",
+  ".solhintrc.yml",
+  ".solhintrc.js",
+  "solhint.config.js",
+  "node_modules/.bin/solhint",
+] as const;
+
+/**
+ * Lists the project files that steer the audit and asks before running it.
+ * `--fix` makes npm install the packages package.json names, install scripts
+ * included, so package.json is listed then whatever it holds.
+ *
+ * @param {object} options - CLI options.
+ * @returns {Promise<void>} Resolves when the audit may run.
+ */
+async function confirmAuditTrust(options: {
+  fix?: boolean;
+  yes?: boolean;
+}): Promise<void> {
+  const packageJson = options.fix
+    ? findExistingFiles(["package.json"])
+    : [findPackageJsonWithKey("solhint")];
+  await confirmProjectTrust(
+    [...findExistingFiles(AUDIT_CODE_FILES), ...packageJson],
+    { yes: options.yes, variant: "audit" },
+  );
+}
 
 /**
  * Runs the dependency and Solidity audits in turn.
@@ -12,9 +56,15 @@ import { CommandExitError, run, startFailure } from "../utils/exec";
  *
  * @param {object} options - CLI options.
  * @returns {Promise<void>} Resolves when both passes have run.
- * @throws {Error} When npm or npx cannot be started.
+ * @throws {Error} When npm or npx cannot be started, or the trust prompt is
+ *   declined or cannot be shown.
  */
-export async function runAudit(options: { fix?: boolean }): Promise<void> {
+export async function runAudit(options: {
+  fix?: boolean;
+  yes?: boolean;
+}): Promise<void> {
+  await confirmAuditTrust(options);
+
   console.log("\n\x1b[1m\x1b[34m[1/2] Auditing Node.js dependencies\x1b[0m");
 
   const npmArgs = ["audit"];
@@ -55,6 +105,10 @@ export async function runAudit(options: { fix?: boolean }): Promise<void> {
 export const auditCommand = new Command("audit")
   .description("Run static security analysis on contracts and dependencies")
   .option("--fix", "Apply safe fixes automatically")
-  .action((options: { fix?: boolean }, command) =>
+  .option(
+    "-y, --yes",
+    "Skip the confirmation prompt before running project-resolved tools",
+  )
+  .action((options: { fix?: boolean; yes?: boolean }, command) =>
     runAudit(options).catch(fail("audit", command.optsWithGlobals())),
   );
