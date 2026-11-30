@@ -116,14 +116,11 @@ describe("getDeployNetwork without a project config", () => {
     expect(message).not.toContain("hunter2");
   });
 
-  // Deploying anywhere but the devnet always takes an explicit -n, whatever
+  // Deploying anywhere but the devnet takes an explicit -n or -g, whatever
   // the session has selected with `cmu network use`.
   it("stays on the local devnet without -n, even when the session selects another network", async () => {
     writeNetworks([{ name: "staging", rpcUrl: STAGING_URL }]);
-    fs.writeFileSync(
-      path.join(tmpDir, ".cmu-session"),
-      JSON.stringify({ address: "0xTest", activeNetwork: "staging" }),
-    );
+    writeSession({ activeNetwork: "staging" });
 
     expect(await resolve()).toEqual({
       name: "local",
@@ -132,6 +129,59 @@ describe("getDeployNetwork without a project config", () => {
       symbol: "CMU",
       privateKey: undefined,
     });
+  });
+
+  function writeSession(fields: object): void {
+    fs.writeFileSync(
+      path.join(tmpDir, ".cmu-session"),
+      JSON.stringify({ address: "0xTest", ...fields }),
+    );
+  }
+
+  async function globalErrorOf(): Promise<string> {
+    const { resolveGlobalTarget } =
+      await import("../../src/utils/deployTarget");
+    const error = await resolveGlobalTarget().then(
+      () => new Error("resolved"),
+      (e: Error) => e,
+    );
+    return stripVTControlCharacters(error.message);
+  }
+
+  it("-g resolves the network `cmu network use` selected", async () => {
+    writeNetworks([{ name: "staging", rpcUrl: STAGING_URL, symbol: "tCMU" }]);
+    writeSession({ activeNetwork: "staging" });
+    const { resolveGlobalTarget } =
+      await import("../../src/utils/deployTarget");
+
+    await expect(resolveGlobalTarget()).resolves.toEqual({
+      name: "staging",
+      url: STAGING_URL,
+      symbol: "tCMU",
+      keySource: "session",
+    });
+  });
+
+  it("-g without a selected network says to run `cmu network use`", async () => {
+    writeSession({});
+
+    expect(await globalErrorOf()).toBe(
+      "-g needs an active network, but none is selected.\n" +
+        "hint: select one with `cmu network use <name>`, or use -n <name>.",
+    );
+  });
+
+  it("-g without any session says to run `cmu network use`", async () => {
+    expect(await globalErrorOf()).toMatch(/^-g needs an active network/);
+  });
+
+  it("-g names ~/.cmu-networks.json when the selected network is gone", async () => {
+    writeNetworks([]);
+    writeSession({ activeNetwork: "staging" });
+
+    expect(await globalErrorOf()).toMatch(
+      /^network 'staging' is not saved in ~\/\.cmu-networks\.json/,
+    );
   });
 
   it("keeps -n local on the built-in devnet, not a saved 'local' entry", async () => {

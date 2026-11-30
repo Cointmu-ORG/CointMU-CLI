@@ -4,7 +4,10 @@ import { Command } from "commander";
 import { readRecord, verifyDeployed } from "../utils/deployments";
 import { fail } from "../utils/errors";
 import { maskUrl } from "../utils/maskUrl";
-import { resolveAroundTrust } from "../utils/deployTarget";
+import {
+  globalNetworkOption,
+  resolveCommandTarget,
+} from "../utils/deployTarget";
 import { withDeployKey } from "../utils/network";
 import { confirmProjectTrust } from "../utils/trust";
 import { pingNetwork } from "./deploy";
@@ -18,6 +21,8 @@ const NO_KEY_LABEL =
 
 interface ConsoleOptions {
   network?: string;
+  /** -g: the network `cmu network use` selected. */
+  global?: boolean;
   /** Commander sets this to false for --no-signer; it defaults to true. */
   signer?: boolean;
   verbose?: boolean;
@@ -48,7 +53,7 @@ export async function resolveConsoleContext(options: ConsoleOptions = {}) {
   // listed: unlike deploy, the console never executes deploy/. --no-signer
   // decrypts nothing, so it gets compile's wording rather than the key warning.
   // Without a config, a bad -n fails before the gate.
-  const target = await resolveAroundTrust(options.network, (configPath) =>
+  const target = await resolveCommandTarget(options, (configPath) =>
     confirmProjectTrust([configPath], {
       yes: options.yes,
       variant: options.signer === false ? "readOnly" : "default",
@@ -262,6 +267,11 @@ export async function runConsole(options: ConsoleOptions = {}): Promise<void> {
 export const consoleCommand = new Command("console")
   .description("Open an interactive REPL against the configured network")
   .option("-n, --network <name>", "Network to connect to")
+  .addOption(
+    globalNetworkOption(
+      "Connect to the network selected with `cmu network use`, signing with the `cmu wallet use` wallet",
+    ),
+  )
   .option(
     "--no-signer",
     "Start read-only: skip signer resolution and the session password prompt",

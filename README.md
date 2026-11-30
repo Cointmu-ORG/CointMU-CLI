@@ -287,6 +287,7 @@ Options:
 Commands:
   compile [options]           Compiles smart contracts into ABI and bytecode artifacts
   deploy [options]            Executes deployment scripts to broadcast contracts on-chain
+                              (-n <name>: a cmu.config network; -g: the `cmu network use` one)
   console [options]           Opens an interactive REPL against the configured network
   explorer [options]          Queries block and contract information over RPC
   wallet                      Wallet management commands
@@ -356,12 +357,28 @@ them with a `cmu.config.ts` or `cmu.config.js` of its own. `cmu deploy`,
    that file.
 3. **No config and no `-n`.** The local devnet, as before. The network the
    session selected with `cmu network use` is not used here: deploying
-   anywhere but the devnet always takes an explicit `-n`.
+   anywhere but the devnet always takes an explicit `-n` or `-g`.
+
+`-g` (on `cmu deploy`, `cmu console` and `cmu explorer`) uses the network
+selected with `cmu network use`, looked up in `~/.cmu-networks.json`. It skips
+any `cmu.config` network, and cannot be combined with `-n`. With no network
+selected, it stops and says so. `deploy -g` and `console -g` sign only with the
+wallet selected with `cmu wallet use`: `PRIVATE_KEY` (including one from
+`.env`) and `wallet.privateKey` in `cmu.config` are ignored, with a warning for
+`PRIVATE_KEY`.
 
 ```bash
 cmu network save https://rpc.example.com --name testnet --symbol CMU
-cmu deploy -n testnet      # in a folder without cmu.config
+cmu network use testnet
+cmu wallet use deployer
+cmu deploy -g              # deploys to testnet
+cmu deploy -n testnet      # same network by name, in a folder without cmu.config
+cmu deploy -n mainnet      # in a folder with cmu.config: its networks.mainnet
 ```
+
+The signing key follows the same order: `wallet.privateKey` in `cmu.config`,
+else `PRIVATE_KEY` (from `.env` or the environment), else the wallet selected
+with `cmu wallet use`.
 
 `~/.cmu-networks.json` stores no chain ID, so for a saved network `cmu deploy`
 asks the node for it before running any deploy script, and passes it on as

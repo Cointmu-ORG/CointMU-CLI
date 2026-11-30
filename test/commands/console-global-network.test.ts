@@ -68,4 +68,16 @@ describe("runConsole with a saved network", () => {
     expect(logged).toContain(`RPC endpoint : ${STAGING_URL}`);
     expect(logged).toContain("Chain ID     : 1912");
   });
+
+  it("-g connects to the network `cmu network use` selected", async () => {
+    fs.writeFileSync(
+      path.join(tmpDir, ".cmu-session"),
+      JSON.stringify({ address: "0xTest", activeNetwork: "staging" }),
+    );
+    const { runConsole } = await import("../../src/commands/console");
+
+    await runConsole({ global: true, signer: false });
+
+    expect(logged).toContain("Network      : staging");
+  });
 });
