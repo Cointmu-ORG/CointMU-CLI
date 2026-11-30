@@ -1,6 +1,5 @@
 import { Command } from "commander";
 import { fail } from "../utils/errors";
-import { maskUrl } from "../utils/maskUrl";
 import { getDynamicNetwork } from "../utils/network";
 import {
   ACCOUNT_COUNT,
@@ -10,6 +9,7 @@ import {
 } from "../utils/hardhat";
 import { isLoopbackHost, startRpcProxy } from "../utils/rpcProxy";
 import { LOCAL_CHAIN_ID, LOCAL_PORT, LOCAL_SYMBOL } from "../utils/defaults";
+import { pingNetwork } from "./deploy";
 
 const DEFAULT_HOST = "127.0.0.1";
 const MAX_PORT = 65535;
@@ -76,21 +76,22 @@ async function runNodeConnect(options: {
   network?: string;
   verbose?: boolean;
 }): Promise<void> {
-  const { ethers } = await import("ethers");
-
   const networkConfig = await getDynamicNetwork(options.network);
   const rpcUrl = networkConfig.rpcUrl;
 
-  console.log(`Pinging ${maskUrl(rpcUrl)}...`);
-  const provider = new ethers.JsonRpcProvider(rpcUrl);
-  const network = await provider.getNetwork();
+  // Fails within its timeout on a host that never answers (#291); a bare
+  // provider waits out ethers' own, about 5 minutes.
+  const chainId = await pingNetwork(rpcUrl, networkConfig.name);
+  const { ethers } = await import("ethers");
+  const provider = new ethers.JsonRpcProvider(rpcUrl, undefined, {
+    staticNetwork: true,
+  });
   const blockNumber = await provider.getBlockNumber();
 
-  console.log("Connected to the CointMU node.");
   // The saved name, not ethers': it has none registered for the CointMU chain
   // and reports 'unknown', and two saved networks can share a chain ID.
   console.log(`Network      : ${networkConfig.name}`);
-  console.log(`Chain ID     : ${network.chainId}`);
+  console.log(`Chain ID     : ${chainId}`);
   console.log(`Block number : ${blockNumber}`);
 }
 
