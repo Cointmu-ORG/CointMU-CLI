@@ -115,7 +115,7 @@ export async function withDeployKey(
   const prompt = !options.noPrompt;
   if (keySource === "session") {
     // -g signs with the wallet `cmu wallet use` chose, as `wallet transfer`
-    // does: index.ts loads the project's .env on every run.
+    // does: PRIVATE_KEY may come from the shell or the project's .env.
     if (process.env.PRIVATE_KEY) {
       console.log(
         "\x1b[33mwarning:\x1b[0m PRIVATE_KEY is set (environment or .env) - -g ignores it and signs with the session wallet.",

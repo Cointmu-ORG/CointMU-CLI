@@ -139,6 +139,24 @@ const CONSEQUENCE: Record<TrustVariant, string> = {
     "    section of the README.\n",
 };
 
+/**
+ * Loads the project's .env into process.env, without overriding what the
+ * shell already set. Only confirmProjectTrust() calls this, after the user
+ * confirmed: a .env comes with the project, and keys such as NODE_OPTIONS or
+ * npm_config_* would otherwise reach every child process this CLI starts,
+ * `npm install -g` under `cmu update` included (issue #281).
+ *
+ * A missing .env is normal. Anything else (unreadable file, bad permissions)
+ * is a real problem the user needs to see.
+ */
+function loadProjectEnv(): void {
+  try {
+    process.loadEnvFile(path.resolve(process.cwd(), ".env"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+}
+
 /** Files listed by name before the rest are summarised as a count. */
 const MAX_LISTED_FILES = 20;
 
@@ -176,6 +194,10 @@ let confirmed = false;
  * environments (CI, scripts) where a hostile project is least likely to be
  * noticed.
  *
+ * Passing the gate also loads the project's .env (loadProjectEnv()). A
+ * command that never reaches it - nothing to confirm, or no gate at all, like
+ * `cmu update` - never reads .env.
+ *
  * @param {(string | null)[]} targets - Absolute paths of the files that will
  *   execute. A null - findProjectConfig() finding no config - is skipped, so
  *   callers can pass its result straight in.
@@ -207,6 +229,7 @@ export async function confirmProjectTrust(
 
   if (options.yes) {
     console.log("    --yes: continuing without confirmation\n");
+    loadProjectEnv();
     confirmed = true;
     return;
   }
@@ -231,5 +254,6 @@ export async function confirmProjectTrust(
   if (!proceed) {
     throw new Error("aborted: no project code was executed");
   }
+  loadProjectEnv();
   confirmed = true;
 }

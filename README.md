@@ -459,6 +459,8 @@ cmu explorer --block 0 --yes
 
 When stdin is not a TTY and `--yes` was not given, the command **fails with an error instead of continuing**. The prompt is not silently skipped just because nobody is watching — an unattended run of an untrusted project is exactly the case this gate exists for.
 
+The project's `.env` is read only after this confirmation (or `--yes`), never before it. Commands with no project files to confirm, such as `cmu update`, `cmu audit`, `cmu wallet` or `cmu compile` in a folder without `cmu.config`, do not read `.env` at all, so a cloned repository cannot use it to set `NODE_OPTIONS`, `npm_config_*` or similar variables for the child processes those commands start.
+
 > Note: this confirmation reduces the chance of executing a hostile project by accident. It is not a sandbox — once you confirm, the scripts have full access to your environment. Sandboxed execution is tracked separately.
 
 ## 👛 Named Wallets

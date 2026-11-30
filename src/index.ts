@@ -25,14 +25,8 @@ import { updateCommand } from "./commands/update";
 import { runVersion, versionCommand } from "./commands/version";
 import { walletCommand } from "./commands/wallet";
 
-// A missing .env is normal - dotenv was silent about it too, and most
-// invocations are outside a project. Anything else (unreadable file, bad
-// permissions) is a real problem the user needs to see.
-try {
-  process.loadEnvFile(path.resolve(process.cwd(), ".env"));
-} catch (error) {
-  if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-}
+// No .env here: it is a project file, so it is loaded only once the trust
+// gate passed - see confirmProjectTrust() (issue #281).
 process.env.HARDHAT_CONFIG = path.resolve(__dirname, "../hardhat.config.js");
 
 const pkg = readPkg();
