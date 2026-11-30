@@ -81,6 +81,8 @@ describe("node connect", () => {
   const RPC_URL = "http://127.0.0.1:8585";
   let tmpDir: string;
   let dialed: string[];
+  /** A host that drops every packet: nothing it is asked ever settles. */
+  let isSilent: boolean;
 
   /** Answers like ethers does for a chain it has no name registered for. */
   class FakeProvider {
@@ -88,6 +90,7 @@ describe("node connect", () => {
       dialed.push(url);
     }
     async getNetwork() {
+      if (isSilent) return new Promise(() => {});
       return { name: "unknown", chainId: 1912n };
     }
     async getBlockNumber() {
@@ -98,6 +101,7 @@ describe("node connect", () => {
   beforeEach(() => {
     vi.resetModules();
     dialed = [];
+    isSilent = false;
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-node-connect-"));
     vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
     vi.stubEnv("HOME", tmpDir);
@@ -144,7 +148,8 @@ describe("node connect", () => {
 
     expect(out).toContain("Network      : kampus");
     expect(out.join("\n")).not.toContain("unknown");
-    expect(dialed).toEqual([RPC_URL]);
+    // Once for the ping, once for the block number.
+    expect(dialed).toEqual([RPC_URL, RPC_URL]);
   });
 
   it("names the session's active network when -n is not given", async () => {
@@ -173,10 +178,35 @@ describe("node connect", () => {
   it("keeps the rest of the output as it was", async () => {
     expect(await connect("-n", "local")).toEqual([
       `Pinging ${RPC_URL}...`,
-      "Connected to the CointMU node.",
+      "Connected to 'local' (chain ID 1912).",
       "Network      : local",
       "Chain ID     : 1912",
       "Block number : 0",
     ]);
+  });
+
+  // Issue #291: a host that never answers kept `node connect` waiting for
+  // ethers' own request timeout, about 5 minutes; `network ping` gives up
+  // after pingNetwork()'s.
+  it("gives up on a silent host as `network ping` does", async () => {
+    isSilent = true;
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation((() => undefined) as never);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const run = connect("-n", "local");
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+      await vi.runAllTimersAsync();
+      await run;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.flat().join("\n")).toContain(
+      `RPC endpoint ${RPC_URL} is unreachable`,
+    );
   });
 });

@@ -20,10 +20,12 @@ export interface NetworkConfig {
 
 /**
  * Name of the network the session has selected, falling back to the local
- * devnet. Never throws: callers that only need something to point at (and to
- * mark in a listing) treat "no session yet" as "local".
+ * devnet: callers that only need something to point at (and to mark in a
+ * listing) treat "no session yet" as "local". A session file that exists but
+ * does not parse is not "no session", so that still throws.
  *
  * @returns {Promise<string>} The active network name.
+ * @throws {UnparseableSessionError} When the session file is not valid JSON.
  */
 export async function activeNetworkName(): Promise<string> {
   const session = await readSession();
