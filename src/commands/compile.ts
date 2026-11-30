@@ -160,8 +160,19 @@ export async function runCompile(
   }
 
   const artifacts: { name: string; contract: unknown; target: string }[] = [];
+  // Artifacts are keyed by contract name alone, so a second source defining the
+  // same name would silently overwrite the first one's ABI (issue #286).
+  const sourceOf = new Map<string, string>();
   for (const file in output.contracts) {
     for (const name in output.contracts[file]) {
+      const firstSource = sourceOf.get(name);
+      if (firstSource !== undefined) {
+        throw new Error(
+          `contract '${name}' is defined in both ${firstSource} and ${file}.\n` +
+            "\x1b[2mhint:\x1b[0m rename one of them; artifacts are written as artifacts/<ContractName>.json.",
+        );
+      }
+      sourceOf.set(name, file);
       const contract = output.contracts[file][name];
       const target = path.join(artifactsDir, `${name}.json`);
       artifacts.push({ name, contract, target });

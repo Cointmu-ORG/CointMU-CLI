@@ -313,6 +313,44 @@ describe("runCompile subfolders", () => {
   });
 });
 
+// Issue #286: artifacts are keyed by contract name alone, so a second contract
+// of the same name silently overwrote the first one's ABI and bytecode.
+describe("runCompile duplicate contract names", () => {
+  let tmpDir: string;
+  const header = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n";
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-compile-dup-"));
+    fs.mkdirSync(path.join(tmpDir, "contracts"));
+    vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("fails, names both files, and writes no artifact", async () => {
+    fs.writeFileSync(
+      path.join(tmpDir, "contracts", "A.sol"),
+      `${header}contract Vault { uint256 public a = 1; }\n`,
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "contracts", "B.sol"),
+      `${header}contract Vault { uint256 public b = 2; }\n`,
+    );
+
+    const { runCompile } = await import("../../src/commands/compile");
+    const result = runCompile();
+
+    await expect(result).rejects.toThrow(/contract 'Vault' is defined in both/);
+    await expect(result).rejects.toThrow(/A\.sol/);
+    await expect(result).rejects.toThrow(/B\.sol/);
+    expect(fs.existsSync(path.join(tmpDir, "artifacts"))).toBe(false);
+  });
+});
+
 // Issue #283: git keeps symlinks, so a cloned project could ship artifacts/
 // (or one artifact file) as a link and have compile overwrite files elsewhere,
 // with no prompt when the project has no cmu.config.
