@@ -54,6 +54,69 @@ export function findImports(
   }
 }
 
+const CONTRACTS_PREFIX = "contracts/";
+
+/**
+ * Whether `rooted` is a Hardhat-style import ("contracts/Base.sol") of the
+ * project source `bare` ("Base.sol"): solc loaded it through findImports, which
+ * reads <cwd>/contracts/Base.sol, so both are the same file.
+ */
+function isRootImportOf(
+  rooted: string,
+  bare: string,
+  sources: Record<string, unknown>,
+): boolean {
+  return (
+    rooted === `${CONTRACTS_PREFIX}${bare}` &&
+    !(rooted in sources) &&
+    bare in sources
+  );
+}
+
+/**
+ * Throws when two different source files define a contract of the same name.
+ * Artifacts are keyed by contract name alone, so the second one would silently
+ * overwrite the first one's ABI and bytecode (issue #286).
+ *
+ * @param {Record<string, Record<string, unknown>>} contracts - solc's output.contracts.
+ * @param {Record<string, unknown>} sources - The project sources, keyed as given to solc.
+ * @throws {Error} Naming both source files.
+ */
+function assertUniqueContractNames(
+  contracts: Record<string, Record<string, unknown>>,
+  sources: Record<string, unknown>,
+): void {
+  const sourceOf = new Map<string, string>();
+  for (const file in contracts) {
+    for (const name in contracts[file]) {
+      const first = sourceOf.get(name);
+      if (first === undefined) {
+        sourceOf.set(name, file);
+        continue;
+      }
+      // Same file under two names: written twice, the later copy wins, as
+      // before this check existed.
+      if (
+        isRootImportOf(file, first, sources) ||
+        isRootImportOf(first, file, sources)
+      ) {
+        continue;
+      }
+      const imported = [first, file].filter((f) => !(f in sources));
+      const origin =
+        imported.length === 0
+          ? ""
+          : `\n${imported.join(" and ")} ${imported.length === 1 ? "is" : "are"} not in contracts/: ` +
+            "it comes from an imported package (e.g. OpenZeppelin), so rename the contract in contracts/.";
+      throw new Error(
+        `contract '${name}' is defined in both ${first} and ${file}.\n` +
+          "\x1b[2mhint:\x1b[0m rename one of them; artifacts are written as artifacts/<ContractName>.json." +
+          origin,
+      );
+    }
+  }
+}
+
 /**
  * Compiles all Solidity contracts found in the contracts directory.
  * Writes the artifacts to the artifacts directory.
@@ -159,20 +222,11 @@ export async function runCompile(
     );
   }
 
+  assertUniqueContractNames(output.contracts, sources);
+
   const artifacts: { name: string; contract: unknown; target: string }[] = [];
-  // Artifacts are keyed by contract name alone, so a second source defining the
-  // same name would silently overwrite the first one's ABI (issue #286).
-  const sourceOf = new Map<string, string>();
   for (const file in output.contracts) {
     for (const name in output.contracts[file]) {
-      const firstSource = sourceOf.get(name);
-      if (firstSource !== undefined) {
-        throw new Error(
-          `contract '${name}' is defined in both ${firstSource} and ${file}.\n` +
-            "\x1b[2mhint:\x1b[0m rename one of them; artifacts are written as artifacts/<ContractName>.json.",
-        );
-      }
-      sourceOf.set(name, file);
       const contract = output.contracts[file][name];
       const target = path.join(artifactsDir, `${name}.json`);
       artifacts.push({ name, contract, target });
