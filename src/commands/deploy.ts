@@ -130,7 +130,7 @@ export async function runDeploy(options: DeployOptions): Promise<void> {
   const files = await readdir(deployDir);
   const scripts = files
     .filter((f) => f.endsWith(".ts") || f.endsWith(".js"))
-    .sort((a, b) => a.localeCompare(b));
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   // --config / --ping exit before any deploy script runs; only the project
   // config is loaded on those paths.
