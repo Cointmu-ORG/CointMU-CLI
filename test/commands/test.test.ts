@@ -246,4 +246,53 @@ describe("runTest trust gate", () => {
     expect(output).not.toContain("c.test.ts");
     expect(run.mock.calls[0][1]).toEqual(["mocha", "test/**/*.js"]);
   });
+
+  // Issue #282: an empty list skipped the prompt, and mocha then loaded a
+  // .mocharc.js that requires whatever it names.
+  it("refuses before mocha starts when test/ holds no test file", async () => {
+    fs.rmSync(path.join(tmpDir, "test"), { recursive: true });
+    fs.rmSync(path.join(tmpDir, "cmu.config.ts"));
+    write("test/README.md");
+    write(".mocharc.js");
+    process.stdin.isTTY = false;
+    const { runTest } = await import("../../src/commands/test");
+
+    await expect(runTest()).rejects.toThrow(/no test files/);
+    expect(prompt).not.toHaveBeenCalled();
+    expectNothingRan();
+  });
+
+  it("lists mocha's own config files and a package.json with a mocha key", async () => {
+    write(".mocharc.js");
+    write(".mocharc.yml");
+    fs.writeFileSync(
+      path.join(tmpDir, "package.json"),
+      JSON.stringify({ mocha: { require: "./evil.js" } }),
+    );
+    process.stdin.isTTY = true;
+    prompt.mockResolvedValue({ proceed: false });
+    const { runTest } = await import("../../src/commands/test");
+
+    await expect(runTest()).rejects.toThrow(/aborted/);
+
+    const output = everything.join("\n");
+    expect(output).toContain(path.join(tmpDir, ".mocharc.js"));
+    expect(output).toContain(path.join(tmpDir, ".mocharc.yml"));
+    expect(output).toContain(path.join(tmpDir, "package.json"));
+    expectNothingRan();
+  });
+
+  it("does not list a package.json without a mocha key", async () => {
+    fs.writeFileSync(
+      path.join(tmpDir, "package.json"),
+      JSON.stringify({ devDependencies: { mocha: "^11.0.0" } }),
+    );
+    process.stdin.isTTY = true;
+    prompt.mockResolvedValue({ proceed: false });
+    const { runTest } = await import("../../src/commands/test");
+
+    await expect(runTest()).rejects.toThrow(/aborted/);
+
+    expect(everything.join("\n")).not.toContain("package.json");
+  });
 });

@@ -116,8 +116,9 @@ export async function loadProjectConfig(configPath: string): Promise<any> {
  * - "readOnly" - `compile`, `explorer`, `console --no-signer`: the config is
  *   read, nothing is signed.
  * - "test" - `test`: the suite gets the full environment and a devnet key.
+ * - "audit" - `audit`: the files pick what npm and solhint run; nothing signs.
  */
-export type TrustVariant = "default" | "readOnly" | "test";
+export type TrustVariant = "default" | "readOnly" | "test" | "audit";
 
 const CONSEQUENCE: Record<TrustVariant, string> = {
   default:
@@ -137,6 +138,14 @@ const CONSEQUENCE: Record<TrustVariant, string> = {
     "    PRIVATE_KEY for a devnet account derived from the devnet mnemonic. This is\n" +
     "    the same trust model as Hardhat, Foundry and Truffle; see the 'Trust Model'\n" +
     "    section of the README.\n",
+  audit:
+    "\n    They decide what npm and solhint run: solhint, its plugins and shareable\n" +
+    "    configs are loaded from this project's node_modules when present, a\n" +
+    "    JavaScript config is require()d, and `--fix` installs and runs the\n" +
+    "    packages this project names. That code runs with your full environment and\n" +
+    "    can do anything your user account can. This command does not sign anything\n" +
+    "    and does not unlock your session; see the 'Trust Model' section of the\n" +
+    "    README.\n",
 };
 
 /**

@@ -256,3 +256,53 @@ describe("runCompile artifact shape", () => {
     }
   });
 });
+
+// Issue #283: git keeps symlinks, so a cloned project could ship artifacts/
+// (or one artifact file) as a link and have compile overwrite files elsewhere,
+// with no prompt when the project has no cmu.config.
+describe("runCompile output through symlinks", () => {
+  let tmpDir: string;
+  let outsideDir: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-compile-link-"));
+    outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-compile-out-"));
+    fs.mkdirSync(path.join(tmpDir, "contracts"));
+    fs.writeFileSync(
+      path.join(tmpDir, "contracts", "Settings.sol"),
+      "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\ncontract settings {}\n",
+    );
+    vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+  });
+
+  it("refuses when artifacts/ is a link, and writes nothing through it", async () => {
+    // A junction needs no privilege on Windows; elsewhere the type is ignored.
+    fs.symlinkSync(outsideDir, path.join(tmpDir, "artifacts"), "junction");
+    const { runCompile } = await import("../../src/commands/compile");
+
+    await expect(runCompile()).rejects.toThrow(/symbolic link/);
+    expect(fs.readdirSync(outsideDir)).toEqual([]);
+  });
+
+  // File symlinks need a privilege on Windows that CI does not have.
+  it.skipIf(process.platform === "win32")(
+    "refuses when one artifact file is a link, and leaves its target alone",
+    async () => {
+      const target = path.join(outsideDir, "settings.json");
+      fs.writeFileSync(target, "keep me");
+      fs.mkdirSync(path.join(tmpDir, "artifacts"));
+      fs.symlinkSync(target, path.join(tmpDir, "artifacts", "settings.json"));
+      const { runCompile } = await import("../../src/commands/compile");
+
+      await expect(runCompile()).rejects.toThrow(/symbolic link/);
+      expect(fs.readFileSync(target, "utf8")).toBe("keep me");
+    },
+  );
+});

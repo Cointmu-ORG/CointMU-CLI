@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync } from "fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 
@@ -178,5 +178,112 @@ describe.skipIf(isWindows)("runAudit, really spawning", () => {
     await expect(runAudit({})).rejects.toThrow(
       "npm could not be started: spawn npm ENOENT",
     );
+  });
+});
+
+// Issue #284: `npx solhint` prefers the project's node_modules/.bin/solhint,
+// and solhint loads JavaScript configs, plugins and shareable configs from the
+// project, so an audit of an untrusted repo could run that repo's code.
+describe("runAudit trust gate", () => {
+  const realIsTTY = process.stdin.isTTY;
+  let tmpDir: string;
+  let run: ReturnType<typeof vi.fn>;
+  let prompt: ReturnType<typeof vi.fn>;
+  let log: ReturnType<typeof vi.spyOn>;
+
+  /** Writes an empty file under the temp project, creating its directory. */
+  function write(relative: string, content = "") {
+    const file = path.join(tmpDir, relative);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    tmpDir = mkdtempSync(path.join(tmpdir(), "cmu-audit-gate-"));
+    vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
+    log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    run = vi.fn(async () => {});
+    vi.doMock("../../src/utils/exec", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../../src/utils/exec")>()),
+      run,
+    }));
+    prompt = vi.fn();
+    vi.doMock("inquirer", () => ({ default: { prompt } }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.doUnmock("../../src/utils/exec");
+    vi.doUnmock("inquirer");
+    vi.resetModules();
+    process.stdin.isTTY = realIsTTY;
+    rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("lists solhint's config, binary and .npmrc, and runs nothing when declined", async () => {
+    write(".solhint.json", "{}");
+    write("solhint.config.js");
+    write("node_modules/.bin/solhint");
+    write(".npmrc");
+    process.stdin.isTTY = true;
+    prompt.mockResolvedValue({ proceed: false });
+    const { runAudit } = await import("../../src/commands/audit");
+
+    await expect(runAudit({})).rejects.toThrow(/aborted/);
+
+    const output = printed(log);
+    for (const file of [
+      ".solhint.json",
+      "solhint.config.js",
+      path.join("node_modules", ".bin", "solhint"),
+      ".npmrc",
+    ]) {
+      expect(output).toContain(path.join(tmpDir, file));
+    }
+    expect(output).toContain("node_modules");
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses in a non-interactive session without --yes", async () => {
+    write(".solhint.json", "{}");
+    process.stdin.isTTY = false;
+    const { runAudit } = await import("../../src/commands/audit");
+
+    await expect(runAudit({})).rejects.toThrow(/non-interactive session/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("continues with --yes without prompting", async () => {
+    write(".solhint.json", "{}");
+    process.stdin.isTTY = false;
+    const { runAudit } = await import("../../src/commands/audit");
+
+    await runAudit({ yes: true });
+
+    expect(prompt).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("lists package.json under --fix, since npm installs from it", async () => {
+    write("package.json", JSON.stringify({ name: "x" }));
+    process.stdin.isTTY = true;
+    prompt.mockResolvedValue({ proceed: false });
+    const { runAudit } = await import("../../src/commands/audit");
+
+    await expect(runAudit({ fix: true })).rejects.toThrow(/aborted/);
+    expect(printed(log)).toContain(path.join(tmpDir, "package.json"));
+  });
+
+  it("does not ask when the project supplies none of those files", async () => {
+    write("package.json", JSON.stringify({ name: "x" }));
+    process.stdin.isTTY = false;
+    const { runAudit } = await import("../../src/commands/audit");
+
+    await runAudit({});
+
+    expect(prompt).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(2);
   });
 });

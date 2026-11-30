@@ -415,12 +415,13 @@ The `cmu create` command now offers these templates: `blank`, `erc20`, `erc721`,
 ## 🔐 Trust Model
 
 > [!WARNING]
-> **Never run `cmu deploy`, `cmu compile`, `cmu test`, `cmu console` or `cmu explorer` in a project you did not write or do not trust.** Read `deploy/` and `cmu.config.ts` before the first run, the same way you would read any script before executing it.
+> **Never run `cmu deploy`, `cmu compile`, `cmu test`, `cmu console`, `cmu explorer` or `cmu audit` in a project you did not write or do not trust.** Read `deploy/` and `cmu.config.ts` before the first run, the same way you would read any script before executing it.
 
 `cmu deploy` and `cmu compile` **execute arbitrary code from the project directory**:
 
 - every `.ts`/`.js` file in `deploy/` is run as a program, and receives your decrypted `PRIVATE_KEY` through the environment so it can sign transactions;
-- every test file `cmu test` hands to mocha (`test/**/*.ts`, or `test/**/*.js` for a JavaScript suite) is run as a program, with your full environment — including anything in `.env` — and a `PRIVATE_KEY` for a devnet account;
+- every test file `cmu test` hands to mocha (`test/**/*.ts`, or `test/**/*.js` for a JavaScript suite) is run as a program, with your full environment — including anything in `.env` — and a `PRIVATE_KEY` for a devnet account, and so is anything mocha's own config (`.mocharc.*`, or the `mocha` key of `package.json`) loads with `require` or `spec`;
+- `cmu audit` runs `npx solhint`, which prefers the project's `node_modules/.bin/solhint`, `require()`s a JavaScript solhint config, and loads the plugins and shareable configs it names from the project's `node_modules`; `cmu audit --fix` also lets npm install, and run the install scripts of, whatever `package.json` names;
 - `cmu.config.ts` / `cmu.config.js`, when the project has one, is `require()`d from the current working directory, by `cmu compile`, `cmu test`, `cmu deploy`, `cmu console` and `cmu explorer` alike. `~/.cmu-networks.json`, which a project without a config uses, is read as JSON and never executed;
 - `cmu console` then runs whatever you type at the prompt, with your full environment and the key it decrypted for `signer`.
 
@@ -445,7 +446,11 @@ warning: the following project files will be executed as code:
 
 `cmu compile` and `cmu explorer` load `cmu.config.ts` but never resolve a key, and `cmu console --no-signer` never unlocks one, so they print the same file list with wording that claims no more than they do — no `PRIVATE_KEY` sentence, and an explicit note that the command does not sign anything and does not unlock your session.
 
-`cmu test` lists `cmu.config.ts` plus every test file mocha will run, including those in subdirectories, and says that they get your full environment (`.env` and shell) and a devnet `PRIVATE_KEY`. It asks before compiling, so declining runs nothing. A long list is cut after 20 files with a count of the rest.
+`cmu test` lists `cmu.config.ts`, mocha's config files (`.mocharc.*`, and `package.json` when it has a `mocha` key) and every test file mocha will run, including those in subdirectories, and says that they get your full environment (`.env` and shell) and a devnet `PRIVATE_KEY`. It asks before compiling, so declining runs nothing. With no test file in `test/` it fails before compiling instead of starting mocha with nothing to confirm. A long list is cut after 20 files with a count of the rest.
+
+`cmu audit` lists the project files that decide what it runs — `.npmrc`, any solhint config, `node_modules/.bin/solhint`, and `package.json` when it has a `solhint` key or `--fix` is given — and asks before `npm audit` starts. A project with none of them is audited without a prompt, since only the registry's solhint would run.
+
+`cmu compile` and `cmu deploy` refuse to write through a symbolic link: when `artifacts/`, an artifact file, `deployments/` or `deployments/<network>/` is a link, which git keeps in a clone, the command stops with an error naming it instead of overwriting what it points to.
 
 Pass `-y` / `--yes` to skip the prompt in CI or other non-interactive use:
 
@@ -455,11 +460,12 @@ cmu compile --yes
 cmu test --yes
 cmu console --yes
 cmu explorer --block 0 --yes
+cmu audit --yes
 ```
 
 When stdin is not a TTY and `--yes` was not given, the command **fails with an error instead of continuing**. The prompt is not silently skipped just because nobody is watching — an unattended run of an untrusted project is exactly the case this gate exists for.
 
-The project's `.env` is read only after this confirmation (or `--yes`), never before it. Commands with no project files to confirm, such as `cmu update`, `cmu audit`, `cmu wallet` or `cmu compile` in a folder without `cmu.config`, do not read `.env` at all, so a cloned repository cannot use it to set `NODE_OPTIONS`, `npm_config_*` or similar variables for the child processes those commands start.
+The project's `.env` is read only after this confirmation (or `--yes`), never before it. Commands with no project files to confirm, such as `cmu update`, `cmu wallet`, `cmu compile` in a folder without `cmu.config` or `cmu audit` in a project without the files listed above, do not read `.env` at all, so a cloned repository cannot use it to set `NODE_OPTIONS`, `npm_config_*` or similar variables for the child processes those commands start.
 
 > Note: this confirmation reduces the chance of executing a hostile project by accident. It is not a sandbox — once you confirm, the scripts have full access to your environment. Sandboxed execution is tracked separately.
 
