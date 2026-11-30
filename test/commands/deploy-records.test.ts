@@ -125,6 +125,25 @@ describe("runDeploy deployment records", () => {
     }
   }
 
+  it("runs un-padded deploy scripts in numeric order, not text order", async () => {
+    // Issue #292: with 1_, 2_ and 10_ prefixes, a text sort runs 10_ before
+    // 2_. Deploy scripts are sequenced by their number, so 10_configure must
+    // come after 2_sale — otherwise it runs before the sale it depends on.
+    const order: string[] = [];
+    fs.writeFileSync(path.join(tmpDir, "deploy", "1_token.js"), "");
+    fs.writeFileSync(path.join(tmpDir, "deploy", "2_sale.js"), "");
+    fs.writeFileSync(path.join(tmpDir, "deploy", "10_configure.js"), "");
+    vi.doMock("../../src/utils/exec", () => ({
+      run: async (_cmd: string, _args: string[], opts: { label: string }) => {
+        order.push(opts.label);
+      },
+    }));
+    const { runDeploy } = await import("../../src/commands/deploy");
+
+    await expect(runDeploy({ yes: true })).resolves.toBeUndefined();
+    expect(order).toEqual(["1_token.js", "2_sale.js", "10_configure.js"]);
+  });
+
   it("records what a script deployed before a later script failed", async () => {
     let token = "";
     addScripts(() => {
