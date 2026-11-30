@@ -128,12 +128,6 @@ const ROUTES: Record<string, Route> = {
     badSymbol: true,
     masked: "cmu network save <url> --name creds --symbol <SYMBOL>",
   },
-  "mine status": { argv: ["mine", "status"], mode: "ok" },
-  "mine status, down": { argv: ["mine", "status"], mode: "down" },
-  "mine status, 401": { argv: ["mine", "status"], mode: "401" },
-  "mine start, down": { argv: ["mine", "start"], mode: "down" },
-  "mine start, 401": { argv: ["mine", "start"], mode: "401" },
-  "mine stop, 401": { argv: ["mine", "stop"], mode: "401" },
   "node connect": { argv: ["node", "connect", "-n", "creds"], mode: "ok" },
   "node connect, 401": {
     argv: ["node", "connect", "-n", "creds"],
@@ -266,7 +260,6 @@ describe("RPC credentials in command output", () => {
     for (const command of [
       (await import("../../src/commands/network")).networkCommand,
       (await import("../../src/commands/wallet")).walletCommand,
-      (await import("../../src/commands/mine")).mineCommand,
       (await import("../../src/commands/node")).nodeCommand,
       (await import("../../src/commands/explorer")).explorerCommand,
       (await import("../../src/commands/console")).consoleCommand,

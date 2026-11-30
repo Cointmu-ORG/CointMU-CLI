@@ -66,7 +66,7 @@ describe("readSession", () => {
   });
 });
 
-// wallet balance/info, mine start/stop, network use and activeNetwork() each
+// wallet balance/info, network use and activeNetwork() each
 // turned a null readSession() into the same error by hand.
 describe("requireSession", () => {
   let tmpDir: string;

@@ -62,19 +62,17 @@ describe("wallet transfer", () => {
       expect(hint).not.toContain("cmu mine");
     });
 
-    it("on a geth node that is not mining offers mine start with its etherbase cost", async () => {
+    it("on a geth node that is not mining says blocks wait for its operator", async () => {
       const hint = await timeOut(async () => false);
-      expect(hint).toContain("`cmu mine status`");
-      expect(hint).toContain(
-        "`cmu mine start` would move the node's etherbase to your wallet for everyone",
-      );
+      expect(hint).toContain("this node is not mining");
+      expect(hint).not.toContain("cmu mine");
     });
 
     it("on a geth node that is mining says to wait, not to start mining", async () => {
       const hint = await timeOut(async () => true);
       expect(hint).toContain("this node is mining");
       expect(hint).toContain("ethash builds its DAG");
-      expect(hint).not.toContain("cmu mine start");
+      expect(hint).not.toContain("cmu mine");
     });
 
     it("falls back when eth_mining fails", async () => {
