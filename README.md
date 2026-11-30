@@ -1,102 +1,110 @@
-# 🚀 CointMU CLI (cmu-cli) 🌟
+<a id="readme-top"></a>
 
-## 🌟 Project Overview
+<div align="center">
 
-The CointMU CLI (`cmu-cli`) is the ultimate, hyper-charged development toolkit for the **CointMU blockchain ecosystem**! ⚡ It provides developers with a blazing fast, modern command-line interface to interactively scaffold new projects, compile Solidity smart contracts, execute sequential deployment scripts, manage secure wallets, and seamlessly interact with the local CointMU node.
+<img src="docs/assets/banner.svg" alt="CointMU CLI: scaffold, compile, deploy and mine on CointMU from your terminal" width="100%">
 
-Built beautifully with **TypeScript** and packing **Vite-like** interactive prompts, it streamlines the entire Web3 development lifecycle for the CointMU network so you can focus on building the future! 🛠️💎
+<br>
 
-## 📦 Installation Guide
+[![npm version](https://img.shields.io/npm/v/cointmu-cli?style=for-the-badge&logo=npm&color=3b82f6&label=npm)](https://www.npmjs.com/package/cointmu-cli)
+[![npm downloads](https://img.shields.io/npm/dm/cointmu-cli?style=for-the-badge&color=10b981&label=downloads)](https://www.npmjs.com/package/cointmu-cli)
+[![CI](https://img.shields.io/github/actions/workflow/status/Cointmu-ORG/CointMU-CLI/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Cointmu-ORG/CointMU-CLI/actions/workflows/ci.yml)
+[![Node](https://img.shields.io/node/v/cointmu-cli?style=for-the-badge&logo=nodedotjs&logoColor=white&color=339933)](#-installation)
+[![License: MIT](https://img.shields.io/github/license/Cointmu-ORG/CointMU-CLI?style=for-the-badge&color=a78bfa)](LICENSE)
 
-> **Node.js:** 20.12 or newer for the CLI itself. `cmu test` and `cmu node start`
-> need **Node.js 22 or newer**, because the local DevNet runs on EDR, which does
-> not install its native binary on older Node.
+**The command-line toolkit for building on the CointMU blockchain.**<br>
+Scaffold a project, compile Solidity, deploy, test on a local DevNet, manage wallets and mine, all with `cmu`.
 
-### 🌍 Global Installation via NPM
-
-To install the `cointmu-cli` package globally so you can use the magic `cmu` command from anywhere, run:
+[**Docs**](https://coint-mu-docs.vercel.app/docs/cli/overview.html) ·
+[Quick Start](#-quick-start) ·
+[Commands](#-commands) ·
+[Trust Model](#-trust-model) ·
+[Contributing](CONTRIBUTING.md)
 
 ```bash
 npm install -g cointmu-cli
 ```
 
-### ⬆️ Updating
+</div>
 
-To upgrade an existing global install to the latest published release:
+---
+
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🧩 10 templates</h3>
+      <code>cmu create</code> scaffolds a TypeScript or JavaScript project: blank, ERC-20, ERC-721, ERC-1155, DAO, marketplace, staking, airdrop, vault or Kyberion.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🚀 Compile &amp; deploy</h3>
+      Compile with solc, run your <code>deploy/</code> scripts in order, and get a record per contract under <code>deployments/&lt;network&gt;/</code>.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🧪 Local DevNet</h3>
+      <code>cmu node start</code> runs a local chain with pre-funded accounts, and <code>cmu test</code> runs your contract test suite against it.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🔎 Console &amp; explorer</h3>
+      A REPL with <code>provider</code>, <code>signer</code> and <code>getDeployed()</code>, plus block and contract lookups, without writing a script.
+    </td>
+    <td width="33%" valign="top">
+      <h3>👛 Encrypted wallets</h3>
+      Named wallets encrypted with AES-256-GCM, one global session with per-folder overrides, and checked coin transfers.
+    </td>
+    <td width="33%" valign="top">
+      <h3>⛏️ Mining</h3>
+      Start, stop and watch mining on a geth node, with hashrate, blocks mined by your wallet and balance changes.
+    </td>
+  </tr>
+</table>
+
+## 🧱 Tech Stack
+
+<div align="center">
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Solidity](https://img.shields.io/badge/Solidity_0.8-363636?style=for-the-badge&logo=solidity&logoColor=white)
+![Hardhat](https://img.shields.io/badge/Hardhat_3-FFF100?style=for-the-badge&logo=hardhat&logoColor=black)
+<br>
+![ethers](https://img.shields.io/badge/ethers.js_6-2535A0?style=for-the-badge&logo=ethereum&logoColor=white)
+![Commander](https://img.shields.io/badge/Commander-0f172a?style=for-the-badge)
+![Inquirer](https://img.shields.io/badge/Inquirer-0f172a?style=for-the-badge)
+![tsup](https://img.shields.io/badge/tsup-0f172a?style=for-the-badge)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+
+</div>
+
+## 📦 Installation
+
+> [!NOTE]
+> **Node.js:** 20.12 or newer for the CLI itself. `cmu test` and `cmu node start`
+> need **Node.js 22 or newer**, because the local DevNet runs on EDR, which does
+> not install its native binary on older Node.
+
+Install the `cointmu-cli` package globally to get the `cmu` command everywhere:
 
 ```bash
-cmu update
+npm install -g cointmu-cli
 ```
 
-To pin a specific published version instead of the latest:
+To update an existing install, run `cmu update` (see [Updating](#-updating)).
 
-```bash
-cmu update --to 1.3.1
-```
+<details>
+<summary><b>Local development setup</b>: build and link the CLI from source</summary>
 
-`cmu update` installs from the npm registry, so it always matches what a fresh `npm install -g cointmu-cli` would give you.
+<br>
 
-> **Stuck on 1.3.2 or older?** Those builds updated from git, which npm 12+ blocks
-> (`npm error code EALLOWGIT`). Escape once with `npm install -g cointmu-cli@latest`
-> — from 1.3.3 onward `cmu update` goes through the registry and works normally.
-
-#### Update notice
-
-After `cmu create`, `cmu compile` or `cmu test` succeeds, cmu prints a short
-box on stderr when a newer version is published (patch releases included):
-`Update available <current> → <latest>` and `Run cmu update to update`. It
-uses [update-notifier](https://github.com/sindresorhus/update-notifier): at
-most once a day a background process asks the npm registry for the latest
-version, and the next run shows the result once. The first check runs a day
-after the first such command, so a fresh install shows nothing at first.
-
-No other command shows it or loads the checker, and it never appears when the
-command fails, in CI, when stdout or stderr is not a terminal, or when cmu
-runs through npm or yarn (`npm run`, `npx`). To turn it off, set
-`CMU_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER` (any value). Its state lives
-in `~/.config/configstore/update-notifier-cointmu-cli.json`
-(`%USERPROFILE%\.config\...` on Windows, `$XDG_CONFIG_HOME/configstore/` when
-that is set), not next to the `~/.cmu-*` files.
-
-#### Upgrade note: an existing `~/.cmu-session` becomes the global session
-
-**Who is affected.** Anyone who ran `cmu wallet use` (or `cmu wallet login`
-before 1.6.0) with the home directory as the working folder. That wrote
-`~/.cmu-session` (`%USERPROFILE%\.cmu-session` on Windows), which older
-releases read only when cmu ran in the home directory itself.
-
-**What happens.** After the upgrade, that same file is the global session
-([Named Wallets](#-named-wallets)). Every folder without its own
-`.cmu-session` uses its wallet and network - including projects you clone
-later - and `cmu deploy` / `cmu console` there offer its key to the project's
-code once you type its password. There is no prompt or opt-in, and the upgrade
-neither moves nor changes the file. Folders with their own `.cmu-session`
-keep using that file.
-
-**How to check.** Run `cmu wallet info` in a project folder without its own
-`.cmu-session`. `Session file : ~/.cmu-session` means the global file is in
-effect there, and `Address` names its wallet. If there is no global session,
-`cmu wallet info` there fails with `no active session`.
-
-**How to keep it separate.**
-
-- Move it out of the home directory, for example
-  `mv ~/.cmu-session ~/cmu-session.old`, or into the project it was meant for
-  as that folder's `.cmu-session`. The file keeps its password. Folders
-  without an override then have no session until you run `cmu wallet use <name>`.
-- Or keep it global and give a folder its own wallet with
-  `cmu wallet use <name> --local`: that writes `./.cmu-session` in that folder
-  only and leaves `~/.cmu-session` unchanged. Run from the home directory,
-  `--local` writes `~/.cmu-session` itself, since there the two are the same file.
-
-### 💻 Local Development Setup (NPM)
-
-If you are developing or contributing to the CLI itself, you can easily set it up locally:
+If you are developing or contributing to the CLI itself, set it up locally:
 
 1. Clone the repository and navigate into the directory: 📂
 
 ```bash
-git clone <repository_url>
+git clone https://github.com/Cointmu-ORG/CointMU-CLI.git
 cd CointMU-CLI
 ```
 
@@ -118,183 +126,11 @@ npm run build
 npm install -g .
 ```
 
-## 📁 Template Structure Explanation
-
-When you scaffold a new project using `cmu create`, the following pristine directory structure is generated to separate concerns and organize your workflow:
-
-- 📜 `contracts/`: For your raw Solidity smart contracts. This is where your core on-chain logic and magic resides!
-- 🚀 `deploy/`: For sequential deployment scripts. Scripts here are executed natively in alphanumeric order (e.g., `01_token.ts`, `02_dao.ts`) when you deploy.
-- 💾 `deployments/`: Deployment records, one per network and contract: `deployments/<network>/<Contract>.json`, holding the address, chain ID, deployer, transaction hash, block number, block time and a hash of the deployed code. `cmu deploy` writes them itself by reading the chain after your scripts run, so hand-written scripts are covered too. The ABI stays in `artifacts/`. A redeploy overwrites the record; `deployments/local/` is gitignored, other networks' records are meant to be committed.
-  - Not detected: contracts created by another contract (factories), contracts deployed with a key other than the one `cmu deploy` injects, and contracts whose artifact still has unlinked library placeholders (listed as `(unrecognised)` in the summary). A deploy that spans more than 1000 blocks is not recorded.
-  - Older scaffolds wrote a flat `deployments/<Contract>.json`; CointMU never reads that file.
-- 🛠️ `scripts/`: For ad-hoc utility scripts. Use this sandbox directory for tasks like checking balances, interacting with deployed contracts, or database seeding.
-- ⚙️ `cmu.config.ts` / `cmu.config.js` (only for a project with its own config): where the project defines its target networks, RPC URLs, chain IDs and compiler settings. By default `cmu create` writes none, and the project uses the networks saved in `~/.cmu-networks.json`; see [Global networks and project config](#global-networks-and-project-config).
-- 🔐 `.env`: For sensitive variables like private keys. (A `.env.example` is generated for you automatically!)
-
-The `cmu create` command now offers these templates: `blank`, `erc20`, `erc721`, `erc1155`, `dao`, `marketplace`, `staking`, `airdrop`, `vault`, and `kyberion`.
-
-## 🧰 CLI Help Output
-
-When you run `cmu --help` in your terminal, you will see the following output:
-
-```text
-Usage: cmu [options] [command]
-
-Primary development toolkit for the CointMU blockchain
-Tip: Run cmu <command> -h to see detailed options for a specific command.
-
-Options:
-  -h, --help                  display help for command
-
-Commands:
-  compile [options]           Compiles smart contracts into ABI and bytecode artifacts
-  deploy [options]            Executes deployment scripts to broadcast contracts on-chain
-  console [options]           Opens an interactive REPL against the configured network
-  explorer [options]          Queries block and contract information over RPC
-  wallet                      Wallet management commands
-    create [--save <name>]    Generates a new wallet; --save stores it encrypted under <name>
-    balance                   Fetch and display the native token balance of the active wallet
-    info                      Display the current active wallet session information
-    save|add <name>           Save a private key as a named, encrypted wallet
-                              (--session: save the active session's key instead)
-    use <name>                Make a saved wallet the active session (~/.cmu-session, or
-                              this folder's .cmu-session if it has one; --local: create one)
-    list                      List saved wallets
-    delete <name>             Delete a saved wallet
-    transfer|tf <to> <amount> Send the network's native coin from the session wallet (-y skips the confirmation)
-  create [options] [project]  Initializes a new CointMU workspace with pre-configured templates
-  node [options]              Manages the local EVM node for development and testing
-    connect                   Pings the configured RPC endpoint to test connectivity
-    start                     Starts a local development network with pre-funded accounts
-  audit [options]             Performs static security analysis on contracts and dependencies
-  version [options]           Displays detailed CLI, runtime, and dependency versions
-  test [options]              Executes the automated smart contract test suite
-  mine                        Mining control commands
-    start [--watch]           Starts mining blocks on the active network using the active wallet
-    stop                      Stops mining blocks on the active network
-    status                    Shows mining state, hashrate, etherbase and your balance
-  network [options]           Manage active RPC networks locally
-    save <url> -n <name>      Save a new network or update an existing one
-                              (--symbol <SYMBOL>: coin symbol amounts are labelled with)
-    use <name>                Switch the active network to the specified name (in the active session)
-    list                      List all saved networks
-    delete <name>             Delete a saved network
-    info                      Display the active network configuration
-    ping [name]               Ping a network to check connectivity and latency
-  update [options]            Updates the CointMU CLI to the latest release from the npm registry
-  help [command]              display help for command
-```
-
-> **Deprecated in 1.3.6:** `cmu network` used to take `--save`, `--use`, `--list`
-> and `--delete` as flags. They still work and still do the same thing, but they
-> now print a deprecation notice. Use the subcommands above instead —
-> `cmu network save <url> --name <name>` in place of
-> `cmu network --save <url> --name <name>`, and so on. `cmu network` on its own
-> still lists the saved networks.
-
-**Coin symbol.** Amounts (`wallet balance`, `wallet transfer`, `mine status`,
-`explorer --contract`) are labelled with the network's symbol. Set it with
-`cmu network save <url> --name <name> --symbol CMU` (1-11 letters or digits,
-stored as typed); saving again without `--symbol` keeps it. A network saved
-without one shows `ETH`, so networks files saved before symbols read as they did. A
-new `~/.cmu-networks.json` labels `local` as `CMU`; to label an older `local`
-the same way, run `cmu network save http://127.0.0.1:8585 --name local --symbol CMU`.
-`cmu explorer` reads `networks.<name>.symbol` from `cmu.config` instead, and new
-projects are scaffolded with `symbol: "CMU"`. The symbol is only a label: amounts
-always have 18 decimals.
-
-### Global networks and project config
-
-Networks are global by default, the way the active wallet is: a network saved
-with `cmu network save` can be used from any folder. A project can override
-them with a `cmu.config.ts` or `cmu.config.js` of its own. `cmu deploy`,
-`cmu console` and `cmu explorer` pick the network like this:
-
-1. **The folder has a `cmu.config.ts` or `cmu.config.js`.** Only that file is
-   read, exactly as in earlier releases: `-n <name>`, else `defaultNetwork`,
-   else `local`. A network the config does not define is an error, even if
-   `~/.cmu-networks.json` saves one with that name - the override is the whole
-   file, not network by network.
-2. **The folder has no config.** `-n <name>` is looked up in
-   `~/.cmu-networks.json`. The error for a name that is not saved there names
-   that file.
-3. **No config and no `-n`.** The local devnet, as before. The network the
-   session selected with `cmu network use` is not used here: deploying
-   anywhere but the devnet always takes an explicit `-n`.
-
-```bash
-cmu network save https://rpc.example.com --name testnet --symbol CMU
-cmu deploy -n testnet      # in a folder without cmu.config
-```
-
-`~/.cmu-networks.json` stores no chain ID, so for a saved network `cmu deploy`
-asks the node for it before running any deploy script, and passes it on as
-`CMU_CHAIN_ID`. If the node cannot be reached or reports no usable chain ID,
-the deploy stops there, naming the endpoint with any credentials masked.
-`cmu deploy --config` does not contact the node and shows the chain ID as not
-configured.
-
-The network is checked before anything slow or risky: without a config, before
-the trust prompt; with one, right after the prompt (the config is code) and
-before compiling. The session password is asked for last.
-
-`cmu create` asks whether the new project uses the global networks (the
-default) or a config of its own. Without a terminal it does not ask and uses
-the default; `--local-config` writes a `cmu.config` without asking
-(`cmu.config.ts` for TypeScript, `cmu.config.js` for JavaScript). Projects that
-already have a `cmu.config` keep working unchanged.
-
-## 🔐 Trust Model
-
-`cmu deploy` and `cmu compile` **execute arbitrary code from the project directory**:
-
-- every `.ts`/`.js` file in `deploy/` is run as a program, and receives your decrypted `PRIVATE_KEY` through the environment so it can sign transactions;
-- every test file `cmu test` hands to mocha (`test/**/*.ts`, or `test/**/*.js` for a JavaScript suite) is run as a program, with your full environment — including anything in `.env` — and a `PRIVATE_KEY` for a devnet account;
-- `cmu.config.ts` / `cmu.config.js`, when the project has one, is `require()`d from the current working directory, by `cmu compile`, `cmu test`, `cmu deploy`, `cmu console` and `cmu explorer` alike. `~/.cmu-networks.json`, which a project without a config uses, is read as JSON and never executed;
-- `cmu console` then runs whatever you type at the prompt, with your full environment and the key it decrypted for `signer`.
-
-This is by design and cannot be removed without breaking deployment itself — it is the same trust model as Hardhat, Foundry and Truffle. A deploy script that wants to exfiltrate your key only has to read `process.env.PRIVATE_KEY`, and encrypting `.cmu-session` at rest does not help once the script is running.
-
-**The active wallet follows you into every project.** `cmu wallet use` stores the session in `~/.cmu-session`, and every folder without its own `.cmu-session` uses it - including a repository you cloned a minute ago. Running `cmu deploy` or `cmu console` there offers that wallet's key to the project's code as soon as you type its password. What stands in the way is the same as before: the file list and confirmation below, which come before any project code runs; the password prompt, which names the address and needs a terminal; and the encryption of the key at rest. To keep an unfamiliar project away from your main wallet, give that folder a throwaway one with `cmu wallet use <throwaway> --local`.
-
-**Never run `cmu deploy`, `cmu compile`, `cmu test`, `cmu console` or `cmu explorer` in a project you did not write or do not trust.** Read `deploy/` and `cmu.config.ts` before the first run, the same way you would read any script before executing it.
-
-To make the boundary explicit, the CLI lists every file it is about to execute and asks for confirmation first:
-
-```text
-warning: the following project files will be executed as code:
-      cmu.config.ts  ->  /home/you/my-dapp/cmu.config.ts
-      00_deploy.ts   ->  /home/you/my-dapp/deploy/00_deploy.ts
-
-    They run with your full environment, including the PRIVATE_KEY decrypted from
-    your session and injected for deploy scripts, and can do anything your user
-    account can. This is the same trust model as Hardhat, Foundry and Truffle;
-    see the 'Trust Model' section of the README.
-
-? Execute these files? (y/N)
-```
-
-`cmu compile` and `cmu explorer` load `cmu.config.ts` but never resolve a key, and `cmu console --no-signer` never unlocks one, so they print the same file list with wording that claims no more than they do — no `PRIVATE_KEY` sentence, and an explicit note that the command does not sign anything and does not unlock your session.
-
-`cmu test` lists `cmu.config.ts` plus every test file mocha will run, including those in subdirectories, and says that they get your full environment (`.env` and shell) and a devnet `PRIVATE_KEY`. It asks before compiling, so declining runs nothing. A long list is cut after 20 files with a count of the rest.
-
-Pass `-y` / `--yes` to skip the prompt in CI or other non-interactive use:
-
-```bash
-cmu deploy --yes
-cmu compile --yes
-cmu test --yes
-cmu console --yes
-cmu explorer --block 0 --yes
-```
-
-When stdin is not a TTY and `--yes` was not given, the command **fails with an error instead of continuing**. The prompt is not silently skipped just because nobody is watching — an unattended run of an untrusted project is exactly the case this gate exists for.
-
-> Note: this confirmation reduces the chance of executing a hostile project by accident. It is not a sandbox — once you confirm, the scripts have full access to your environment. Sandboxed execution is tracked separately.
+</details>
 
 ## ⚡ Quick Start
 
-Here is a standard, lightning-fast workflow to get a new CointMU project up and running:
+A standard workflow to get a new CointMU project up and running:
 
 1. **Create a new development wallet**: 🔐
 
@@ -414,6 +250,204 @@ _(Exactly one of `--block` or `--contract` per run: they answer unrelated questi
 When a deployment record on the same network names the address, the explorer shows it under `Recorded as`. `Record check` compares the record's code hash with what is on-chain. A stale record is labelled, not refused: the explorer only reads.
 
 The explorer is read-only: there is no signer, so it never asks for your session password even when `.cmu-session` is locked. Like `cmu console` and `cmu deploy`, the network follows `defaultNetwork` in `cmu.config.ts` unless `-n/--network` overrides it.
+
+## 🧰 Commands
+
+| Command                | What it does                                                |
+| ---------------------- | ----------------------------------------------------------- |
+| `cmu create [project]` | Scaffold a new project from a template                      |
+| `cmu compile`          | Compile contracts into ABI and bytecode artifacts           |
+| `cmu deploy`           | Run the `deploy/` scripts and record each deployed contract |
+| `cmu test`             | Run the contract test suite on the local DevNet             |
+| `cmu console`          | Open a REPL against the configured network                  |
+| `cmu explorer`         | Look up a block or a contract over RPC                      |
+| `cmu wallet <sub>`     | Create, save, use, list, delete and transfer from wallets   |
+| `cmu network <sub>`    | Save, switch, list, delete and ping RPC networks            |
+| `cmu node <sub>`       | Start a local DevNet or ping the configured RPC             |
+| `cmu mine <sub>`       | Start, stop and watch mining on a geth node                 |
+| `cmu audit`            | Static security analysis of contracts and dependencies      |
+| `cmu update`           | Update the CLI from the npm registry                        |
+| `cmu version`          | Show CLI, runtime and dependency versions                   |
+
+Run `cmu <command> -h` for the options of a single command.
+
+<details>
+<summary><b>Full <code>cmu --help</code> output</b></summary>
+
+<br>
+
+```text
+Usage: cmu [options] [command]
+
+Primary development toolkit for the CointMU blockchain
+Tip: Run cmu <command> -h to see detailed options for a specific command.
+
+Options:
+  -h, --help                  display help for command
+
+Commands:
+  compile [options]           Compiles smart contracts into ABI and bytecode artifacts
+  deploy [options]            Executes deployment scripts to broadcast contracts on-chain
+  console [options]           Opens an interactive REPL against the configured network
+  explorer [options]          Queries block and contract information over RPC
+  wallet                      Wallet management commands
+    create [--save <name>]    Generates a new wallet; --save stores it encrypted under <name>
+    balance                   Fetch and display the native token balance of the active wallet
+    info                      Display the current active wallet session information
+    save|add <name>           Save a private key as a named, encrypted wallet
+                              (--session: save the active session's key instead)
+    use <name>                Make a saved wallet the active session (~/.cmu-session, or
+                              this folder's .cmu-session if it has one; --local: create one)
+    list                      List saved wallets
+    delete <name>             Delete a saved wallet
+    transfer|tf <to> <amount> Send the network's native coin from the session wallet (-y skips the confirmation)
+  create [options] [project]  Initializes a new CointMU workspace with pre-configured templates
+  node [options]              Manages the local EVM node for development and testing
+    connect                   Pings the configured RPC endpoint to test connectivity
+    start                     Starts a local development network with pre-funded accounts
+  audit [options]             Performs static security analysis on contracts and dependencies
+  version [options]           Displays detailed CLI, runtime, and dependency versions
+  test [options]              Executes the automated smart contract test suite
+  mine                        Mining control commands
+    start [--watch]           Starts mining blocks on the active network using the active wallet
+    stop                      Stops mining blocks on the active network
+    status                    Shows mining state, hashrate, etherbase and your balance
+  network [options]           Manage active RPC networks locally
+    save <url> -n <name>      Save a new network or update an existing one
+                              (--symbol <SYMBOL>: coin symbol amounts are labelled with)
+    use <name>                Switch the active network to the specified name (in the active session)
+    list                      List all saved networks
+    delete <name>             Delete a saved network
+    info                      Display the active network configuration
+    ping [name]               Ping a network to check connectivity and latency
+  update [options]            Updates the CointMU CLI to the latest release from the npm registry
+  help [command]              display help for command
+```
+
+</details>
+
+> **Deprecated in 1.3.6:** `cmu network` used to take `--save`, `--use`, `--list`
+> and `--delete` as flags. They still work and still do the same thing, but they
+> now print a deprecation notice. Use the subcommands above instead —
+> `cmu network save <url> --name <name>` in place of
+> `cmu network --save <url> --name <name>`, and so on. `cmu network` on its own
+> still lists the saved networks.
+
+**Coin symbol.** Amounts (`wallet balance`, `wallet transfer`, `mine status`,
+`explorer --contract`) are labelled with the network's symbol. Set it with
+`cmu network save <url> --name <name> --symbol CMU` (1-11 letters or digits,
+stored as typed); saving again without `--symbol` keeps it. A network saved
+without one shows `ETH`, so networks files saved before symbols read as they did. A
+new `~/.cmu-networks.json` labels `local` as `CMU`; to label an older `local`
+the same way, run `cmu network save http://127.0.0.1:8585 --name local --symbol CMU`.
+`cmu explorer` reads `networks.<name>.symbol` from `cmu.config` instead, and new
+projects are scaffolded with `symbol: "CMU"`. The symbol is only a label: amounts
+always have 18 decimals.
+
+### Global networks and project config
+
+Networks are global by default, the way the active wallet is: a network saved
+with `cmu network save` can be used from any folder. A project can override
+them with a `cmu.config.ts` or `cmu.config.js` of its own. `cmu deploy`,
+`cmu console` and `cmu explorer` pick the network like this:
+
+1. **The folder has a `cmu.config.ts` or `cmu.config.js`.** Only that file is
+   read, exactly as in earlier releases: `-n <name>`, else `defaultNetwork`,
+   else `local`. A network the config does not define is an error, even if
+   `~/.cmu-networks.json` saves one with that name - the override is the whole
+   file, not network by network.
+2. **The folder has no config.** `-n <name>` is looked up in
+   `~/.cmu-networks.json`. The error for a name that is not saved there names
+   that file.
+3. **No config and no `-n`.** The local devnet, as before. The network the
+   session selected with `cmu network use` is not used here: deploying
+   anywhere but the devnet always takes an explicit `-n`.
+
+```bash
+cmu network save https://rpc.example.com --name testnet --symbol CMU
+cmu deploy -n testnet      # in a folder without cmu.config
+```
+
+`~/.cmu-networks.json` stores no chain ID, so for a saved network `cmu deploy`
+asks the node for it before running any deploy script, and passes it on as
+`CMU_CHAIN_ID`. If the node cannot be reached or reports no usable chain ID,
+the deploy stops there, naming the endpoint with any credentials masked.
+`cmu deploy --config` does not contact the node and shows the chain ID as not
+configured.
+
+The network is checked before anything slow or risky: without a config, before
+the trust prompt; with one, right after the prompt (the config is code) and
+before compiling. The session password is asked for last.
+
+`cmu create` asks whether the new project uses the global networks (the
+default) or a config of its own. Without a terminal it does not ask and uses
+the default; `--local-config` writes a `cmu.config` without asking
+(`cmu.config.ts` for TypeScript, `cmu.config.js` for JavaScript). Projects that
+already have a `cmu.config` keep working unchanged.
+
+## 📁 Project Structure
+
+When you scaffold a new project using `cmu create`, the following pristine directory structure is generated to separate concerns and organize your workflow:
+
+- 📜 `contracts/`: For your raw Solidity smart contracts. This is where your core on-chain logic and magic resides!
+- 🚀 `deploy/`: For sequential deployment scripts. Scripts here are executed natively in alphanumeric order (e.g., `01_token.ts`, `02_dao.ts`) when you deploy.
+- 💾 `deployments/`: Deployment records, one per network and contract: `deployments/<network>/<Contract>.json`, holding the address, chain ID, deployer, transaction hash, block number, block time and a hash of the deployed code. `cmu deploy` writes them itself by reading the chain after your scripts run, so hand-written scripts are covered too. The ABI stays in `artifacts/`. A redeploy overwrites the record; `deployments/local/` is gitignored, other networks' records are meant to be committed.
+  - Not detected: contracts created by another contract (factories), contracts deployed with a key other than the one `cmu deploy` injects, and contracts whose artifact still has unlinked library placeholders (listed as `(unrecognised)` in the summary). A deploy that spans more than 1000 blocks is not recorded.
+  - Older scaffolds wrote a flat `deployments/<Contract>.json`; CointMU never reads that file.
+- 🛠️ `scripts/`: For ad-hoc utility scripts. Use this sandbox directory for tasks like checking balances, interacting with deployed contracts, or database seeding.
+- ⚙️ `cmu.config.ts` / `cmu.config.js` (only for a project with its own config): where the project defines its target networks, RPC URLs, chain IDs and compiler settings. By default `cmu create` writes none, and the project uses the networks saved in `~/.cmu-networks.json`; see [Global networks and project config](#global-networks-and-project-config).
+- 🔐 `.env`: For sensitive variables like private keys. (A `.env.example` is generated for you automatically!)
+
+The `cmu create` command now offers these templates: `blank`, `erc20`, `erc721`, `erc1155`, `dao`, `marketplace`, `staking`, `airdrop`, `vault`, and `kyberion`.
+
+## 🔐 Trust Model
+
+> [!WARNING]
+> **Never run `cmu deploy`, `cmu compile`, `cmu test`, `cmu console` or `cmu explorer` in a project you did not write or do not trust.** Read `deploy/` and `cmu.config.ts` before the first run, the same way you would read any script before executing it.
+
+`cmu deploy` and `cmu compile` **execute arbitrary code from the project directory**:
+
+- every `.ts`/`.js` file in `deploy/` is run as a program, and receives your decrypted `PRIVATE_KEY` through the environment so it can sign transactions;
+- every test file `cmu test` hands to mocha (`test/**/*.ts`, or `test/**/*.js` for a JavaScript suite) is run as a program, with your full environment — including anything in `.env` — and a `PRIVATE_KEY` for a devnet account;
+- `cmu.config.ts` / `cmu.config.js`, when the project has one, is `require()`d from the current working directory, by `cmu compile`, `cmu test`, `cmu deploy`, `cmu console` and `cmu explorer` alike. `~/.cmu-networks.json`, which a project without a config uses, is read as JSON and never executed;
+- `cmu console` then runs whatever you type at the prompt, with your full environment and the key it decrypted for `signer`.
+
+This is by design and cannot be removed without breaking deployment itself — it is the same trust model as Hardhat, Foundry and Truffle. A deploy script that wants to exfiltrate your key only has to read `process.env.PRIVATE_KEY`, and encrypting `.cmu-session` at rest does not help once the script is running.
+
+**The active wallet follows you into every project.** `cmu wallet use` stores the session in `~/.cmu-session`, and every folder without its own `.cmu-session` uses it - including a repository you cloned a minute ago. Running `cmu deploy` or `cmu console` there offers that wallet's key to the project's code as soon as you type its password. What stands in the way is the same as before: the file list and confirmation below, which come before any project code runs; the password prompt, which names the address and needs a terminal; and the encryption of the key at rest. To keep an unfamiliar project away from your main wallet, give that folder a throwaway one with `cmu wallet use <throwaway> --local`.
+
+To make the boundary explicit, the CLI lists every file it is about to execute and asks for confirmation first:
+
+```text
+warning: the following project files will be executed as code:
+      cmu.config.ts  ->  /home/you/my-dapp/cmu.config.ts
+      00_deploy.ts   ->  /home/you/my-dapp/deploy/00_deploy.ts
+
+    They run with your full environment, including the PRIVATE_KEY decrypted from
+    your session and injected for deploy scripts, and can do anything your user
+    account can. This is the same trust model as Hardhat, Foundry and Truffle;
+    see the 'Trust Model' section of the README.
+
+? Execute these files? (y/N)
+```
+
+`cmu compile` and `cmu explorer` load `cmu.config.ts` but never resolve a key, and `cmu console --no-signer` never unlocks one, so they print the same file list with wording that claims no more than they do — no `PRIVATE_KEY` sentence, and an explicit note that the command does not sign anything and does not unlock your session.
+
+`cmu test` lists `cmu.config.ts` plus every test file mocha will run, including those in subdirectories, and says that they get your full environment (`.env` and shell) and a devnet `PRIVATE_KEY`. It asks before compiling, so declining runs nothing. A long list is cut after 20 files with a count of the rest.
+
+Pass `-y` / `--yes` to skip the prompt in CI or other non-interactive use:
+
+```bash
+cmu deploy --yes
+cmu compile --yes
+cmu test --yes
+cmu console --yes
+cmu explorer --block 0 --yes
+```
+
+When stdin is not a TTY and `--yes` was not given, the command **fails with an error instead of continuing**. The prompt is not silently skipped just because nobody is watching — an unattended run of an untrusted project is exactly the case this gate exists for.
+
+> Note: this confirmation reduces the chance of executing a hostile project by accident. It is not a sandbox — once you confirm, the scripts have full access to your environment. Sandboxed execution is tracked separately.
 
 ## 👛 Named Wallets
 
@@ -612,6 +646,99 @@ Ctrl-C leaves the watch only: **mining keeps running** until
 `cmu mine stop`. Without a terminal, `--watch` prints one line per event
 instead of redrawing.
 
+## 🔄 Updating
+
+To upgrade an existing global install to the latest published release:
+
+```bash
+cmu update
+```
+
+To pin a specific published version instead of the latest:
+
+```bash
+cmu update --to 1.3.1
+```
+
+`cmu update` installs from the npm registry, so it always matches what a fresh `npm install -g cointmu-cli` would give you.
+
+> **Stuck on 1.3.2 or older?** Those builds updated from git, which npm 12+ blocks
+> (`npm error code EALLOWGIT`). Escape once with `npm install -g cointmu-cli@latest`
+> — from 1.3.3 onward `cmu update` goes through the registry and works normally.
+
+<details>
+<summary><b>Update notice</b>: when cmu tells you a new version is out, and how to turn it off</summary>
+
+<br>
+
+After `cmu create`, `cmu compile` or `cmu test` succeeds, cmu prints a short
+box on stderr when a newer version is published (patch releases included):
+`Update available <current> → <latest>` and `Run cmu update to update`. It
+uses [update-notifier](https://github.com/sindresorhus/update-notifier): at
+most once a day a background process asks the npm registry for the latest
+version, and the next run shows the result once. The first check runs a day
+after the first such command, so a fresh install shows nothing at first.
+
+No other command shows it or loads the checker, and it never appears when the
+command fails, in CI, when stdout or stderr is not a terminal, or when cmu
+runs through npm or yarn (`npm run`, `npx`). To turn it off, set
+`CMU_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER` (any value). Its state lives
+in `~/.config/configstore/update-notifier-cointmu-cli.json`
+(`%USERPROFILE%\.config\...` on Windows, `$XDG_CONFIG_HOME/configstore/` when
+that is set), not next to the `~/.cmu-*` files.
+
+</details>
+
+<details>
+<summary><b>Upgrade note</b>: an existing <code>~/.cmu-session</code> becomes the global session</summary>
+
+<br>
+
+**Who is affected.** Anyone who ran `cmu wallet use` (or `cmu wallet login`
+before 1.6.0) with the home directory as the working folder. That wrote
+`~/.cmu-session` (`%USERPROFILE%\.cmu-session` on Windows), which older
+releases read only when cmu ran in the home directory itself.
+
+**What happens.** After the upgrade, that same file is the global session
+([Named Wallets](#-named-wallets)). Every folder without its own
+`.cmu-session` uses its wallet and network - including projects you clone
+later - and `cmu deploy` / `cmu console` there offer its key to the project's
+code once you type its password. There is no prompt or opt-in, and the upgrade
+neither moves nor changes the file. Folders with their own `.cmu-session`
+keep using that file.
+
+**How to check.** Run `cmu wallet info` in a project folder without its own
+`.cmu-session`. `Session file : ~/.cmu-session` means the global file is in
+effect there, and `Address` names its wallet. If there is no global session,
+`cmu wallet info` there fails with `no active session`.
+
+**How to keep it separate.**
+
+- Move it out of the home directory, for example
+  `mv ~/.cmu-session ~/cmu-session.old`, or into the project it was meant for
+  as that folder's `.cmu-session`. The file keeps its password. Folders
+  without an override then have no session until you run `cmu wallet use <name>`.
+- Or keep it global and give a folder its own wallet with
+  `cmu wallet use <name> --local`: that writes `./.cmu-session` in that folder
+  only and leaves `~/.cmu-session` unchanged. Run from the home directory,
+  `--local` writes `~/.cmu-session` itself, since there the two are the same file.
+
+</details>
+
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).
+
 ---
 
-Happy building on CointMU! 🎉✨
+<div align="center">
+
+Happy building on CointMU! 🎉
+
+<sub><a href="#readme-top">Back to top ↑</a></sub>
+
+</div>
