@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import * as path from "path";
 import { Command } from "commander";
 import { fail } from "../utils/errors";
+import { refuseSymlink } from "../utils/symlinkGuard";
 import {
   confirmProjectTrust,
   findProjectConfig,
@@ -154,18 +155,25 @@ export async function runCompile(
     );
   }
 
+  const artifacts: { name: string; contract: unknown; target: string }[] = [];
+  for (const file in output.contracts) {
+    for (const name in output.contracts[file]) {
+      const contract = output.contracts[file][name];
+      const target = path.join(artifactsDir, `${name}.json`);
+      artifacts.push({ name, contract, target });
+    }
+  }
+
+  // Every target is checked before the first write, so a refusal leaves
+  // nothing half written (issue #283).
+  await refuseSymlink(artifactsDir);
+  for (const { target } of artifacts) await refuseSymlink(target);
+
   await mkdir(artifactsDir, { recursive: true });
 
-  for (const file in output.contracts) {
-    for (const contractName in output.contracts[file]) {
-      const contract = output.contracts[file][contractName];
-      const artifactPath = path.join(artifactsDir, `${contractName}.json`);
-      await writeFile(
-        artifactPath,
-        `${JSON.stringify(contract, null, JSON_SPACES)}\n`,
-      );
-      console.log(`Compiled ${contractName}`);
-    }
+  for (const { name, contract, target } of artifacts) {
+    await writeFile(target, `${JSON.stringify(contract, null, JSON_SPACES)}\n`);
+    console.log(`Compiled ${name}`);
   }
 }
 

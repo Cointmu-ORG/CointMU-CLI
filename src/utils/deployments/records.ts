@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { existsSync } from "fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "fs/promises";
 import * as path from "path";
+import { refuseSymlink } from "../symlinkGuard";
 
 /** Bumped when the record shape changes; a newer one is never overwritten. */
 export const RECORD_FORMAT = 1;
@@ -98,6 +99,11 @@ export async function writeRecord(
     }
   }
 
+  // deployments/ and deployments/<network>/ come with the project and may be
+  // links out of it (issue #283). The record file itself is safe: rename()
+  // replaces a link rather than writing through it.
+  await refuseSymlink(path.dirname(dir));
+  await refuseSymlink(dir);
   await mkdir(dir, { recursive: true });
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
   try {
