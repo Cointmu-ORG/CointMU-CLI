@@ -7,6 +7,8 @@ export const MIN_NODE_MINOR = 13;
 
 /** The last release line that still runs on Node.js 20. */
 const NODE_20_RELEASE_LINE = "1.7";
+/** Its commander 15 is ESM-only, and require(esm) works unflagged from 20.19. */
+const NODE_20_RELEASE_LINE_MIN_NODE = "20.19";
 
 /**
  * Checks whether a Node.js version string meets the minimum this CLI supports.
@@ -28,7 +30,7 @@ export function checkNodeVersion(version: string): string | null {
     `\x1b[31merror:\x1b[0m cmu requires Node.js ${MIN_NODE_MAJOR}.${MIN_NODE_MINOR} or newer, but this is Node.js ${version}.\n` +
     "\x1b[2mhint:\x1b[0m upgrade Node.js (a version manager such as nvm or fnm helps), then reinstall with `npm install -g cointmu-cli`:\n" +
     "      npm skips the local DevNet's native binary on an older Node, so an install made there cannot run `cmu test` or `cmu node start`.\n" +
-    `\x1b[2mhint:\x1b[0m to stay on Node.js 20, use cointmu-cli ${NODE_20_RELEASE_LINE}.x: \`npm install -g cointmu-cli@${NODE_20_RELEASE_LINE}\`.`
+    `\x1b[2mhint:\x1b[0m cointmu-cli ${NODE_20_RELEASE_LINE}.x (\`npm install -g cointmu-cli@${NODE_20_RELEASE_LINE}\`) needs Node.js ${NODE_20_RELEASE_LINE_MIN_NODE} or newer; on an older Node, upgrade to ${MIN_NODE_MAJOR}.${MIN_NODE_MINOR} or newer.`
   );
 }
 

@@ -30,6 +30,16 @@ describe("checkNodeVersion", () => {
     expect(message).toContain("npm install -g cointmu-cli@1.7");
   });
 
+  it("offers 1.7.x only for Node 20.19 or newer, where its ESM-only commander loads", () => {
+    // 1.7.6 fails with ERR_REQUIRE_ESM on Node 20.12 to 20.18, so the hint must
+    // not promise it to every Node 20.
+    const message = checkNodeVersion("20.12.0");
+    expect(message).toContain(
+      "cointmu-cli 1.7.x (`npm install -g cointmu-cli@1.7`) needs Node.js 20.19 or newer; on an older Node, upgrade to 22.13 or newer.",
+    );
+    expect(message).not.toContain("to stay on Node.js 20,");
+  });
+
   it("accepts the minimum supported version", () => {
     expect(
       checkNodeVersion(`v${MIN_NODE_MAJOR}.${MIN_NODE_MINOR}.0`),
