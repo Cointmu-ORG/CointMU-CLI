@@ -20,7 +20,7 @@ export default defineConfig({
   entry: ["src/index.ts"],
   format: ["cjs"],
   outDir: "dist",
-  target: "node20",
+  target: "node22",
   minify: true,
   splitting: false,
   sourcemap: false,

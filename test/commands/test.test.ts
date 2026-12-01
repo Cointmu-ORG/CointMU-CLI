@@ -119,7 +119,6 @@ describe("runTest trust gate", () => {
     }));
     vi.doMock("../../src/utils/hardhat", () => ({
       bootHardhat,
-      requireEdrNode: () => {},
       silenceHardhatNoise: () => {},
     }));
     vi.doMock("../../src/utils/rpcProxy", () => ({

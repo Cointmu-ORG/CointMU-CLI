@@ -22,7 +22,7 @@ const gated = new WeakSet<ColorStream>();
  * ("0" or "false" for off, anything else for on), then a non-empty NO_COLOR
  * turns colour off (no-color.org), and otherwise only a terminal gets colour.
  * Read from the environment directly, not from Node's tty helpers, which
- * disagree about an empty NO_COLOR between Node 20 and 24.
+ * disagree about an empty NO_COLOR between Node versions.
  *
  * @param {{isTTY?: boolean}} stream - The stream about to be written to.
  * @param {NodeJS.ProcessEnv} [env] - The environment to read.

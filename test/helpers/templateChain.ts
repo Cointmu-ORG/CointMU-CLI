@@ -6,20 +6,12 @@ import {
   type InterfaceAbi,
   type Signer,
 } from "ethers";
+import { createHardhatRuntimeEnvironment } from "hardhat/hre";
 import { expect } from "vitest";
 import { templates } from "../../src/templates";
-import { MIN_EDR_NODE_MAJOR } from "../../src/utils/hardhat";
 
 // Runs the scaffolding templates' Solidity on Hardhat's in-process EVM, so a
 // test can check what a generated contract does, not only what its source says.
-
-/**
- * Whether this Node can run EDR, Hardhat's EVM. Below it npm skips EDR's native
- * binary, so suites using this helper skip there; the Solidity under test
- * behaves the same on every Node, and the newer CI legs run them.
- */
-export const canBootEdr =
-  Number(process.versions.node.split(".")[0]) >= MIN_EDR_NODE_MAJOR;
 
 /** The EVM version cmu compile targets by default. */
 const EVM_VERSION = "paris";
@@ -91,8 +83,6 @@ export interface TemplateChain {
  * @returns {Promise<TemplateChain>} The chain and its helpers.
  */
 export async function startTemplateChain(): Promise<TemplateChain> {
-  // Imported here so that loading this helper on an older Node never loads EDR.
-  const { createHardhatRuntimeEnvironment } = await import("hardhat/hre");
   const hre = await createHardhatRuntimeEnvironment({});
   const { provider: raw } = await hre.network.connect();
   const provider = new BrowserProvider(raw);
