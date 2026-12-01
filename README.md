@@ -82,9 +82,7 @@ npm install -g cointmu-cli
 ## 📦 Installation
 
 > [!NOTE]
-> **Node.js:** 20.12 or newer for the CLI itself. `cmu test` and `cmu node start`
-> need **Node.js 22 or newer**, because the local DevNet runs on EDR, which does
-> not install its native binary on older Node.
+> **Node.js:** 22.13 or newer.
 
 Install the `cointmu-cli` package globally to get the `cmu` command everywhere:
 
