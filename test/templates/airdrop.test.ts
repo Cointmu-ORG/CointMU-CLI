@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseEther, solidityPackedKeccak256, type Signer } from "ethers";
 import {
+  canBootEdr,
   expectFunction,
   startTemplateChain,
   type TemplateChain,
@@ -15,7 +16,7 @@ const SUPPLY_TOKENS = 1000;
 const FUNDED = parseEther("1000");
 const ALLOCATION = parseEther("300");
 
-describe("airdrop template", () => {
+describe.skipIf(!canBootEdr)("airdrop template", () => {
   let chain: TemplateChain;
   let claimant: Signer;
   let recipient: Signer;

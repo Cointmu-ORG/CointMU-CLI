@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseEther, type Signer } from "ethers";
 import {
+  canBootEdr,
   startTemplateChain,
   type TemplateChain,
 } from "../helpers/templateChain";
@@ -13,7 +14,7 @@ const DELAY_SECONDS = 2 * 24 * 60 * 60;
 const DEPOSIT = parseEther("1");
 const PAYOUT = parseEther("0.25");
 
-describe("vault template", () => {
+describe.skipIf(!canBootEdr)("vault template", () => {
   let chain: TemplateChain;
   let first: Signer;
   let second: Signer;

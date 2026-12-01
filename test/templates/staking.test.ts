@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseEther, type Signer } from "ethers";
 import {
+  canBootEdr,
   expectFunction,
   startTemplateChain,
   type TemplateChain,
@@ -15,7 +16,7 @@ const RATE_PER_SECOND = 1;
 const STAKE = parseEther("100");
 const REWARDS = parseEther("50");
 
-describe("staking template", () => {
+describe.skipIf(!canBootEdr)("staking template", () => {
   let chain: TemplateChain;
   let staker: Signer;
   let recipient: string;
