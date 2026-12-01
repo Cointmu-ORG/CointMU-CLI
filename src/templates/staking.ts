@@ -10,6 +10,7 @@ pragma solidity ^0.8.20;
 interface IERC20 {
     function transfer(address to, uint256 amount) external returns (bool);
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
+    function balanceOf(address account) external view returns (uint256);
 }
 
 /**
@@ -22,6 +23,7 @@ contract StandardStaking {
     address public owner;
 
     uint256 public rewardRatePerSecond;
+    uint256 public totalStaked;
 
     mapping(address => uint256) public stakedBalance;
     mapping(address => uint256) public rewardDebt;
@@ -70,6 +72,7 @@ contract StandardStaking {
         _updateReward(msg.sender);
 
         stakedBalance[msg.sender] += _amount;
+        totalStaked += _amount;
         require(stakingToken.transferFrom(msg.sender, address(this), _amount), "Transfer failed");
 
         emit Staked(msg.sender, _amount);
@@ -84,6 +87,7 @@ contract StandardStaking {
         _updateReward(msg.sender);
 
         stakedBalance[msg.sender] -= _amount;
+        totalStaked -= _amount;
         require(stakingToken.transfer(msg.sender, _amount), "Transfer failed");
 
         emit Withdrawn(msg.sender, _amount);
@@ -102,6 +106,23 @@ contract StandardStaking {
         require(rewardToken.transfer(msg.sender, reward), "Reward transfer failed");
 
         emit RewardClaimed(msg.sender, reward);
+    }
+
+    /**
+     * @dev Sends reward tokens held by the contract to \`to\`. Staked principal
+     * is never recoverable, even when the staking and reward tokens are the
+     * same. Trust trade-off: the owner can also take rewards stakers have
+     * accrued but not yet claimed.
+     * @param to address The account to receive the reward tokens.
+     * @param amount uint256 The amount of reward tokens to recover.
+     */
+    function recoverRewards(address to, uint256 amount) external onlyOwner {
+        uint256 recoverable = rewardToken.balanceOf(address(this));
+        if (address(rewardToken) == address(stakingToken)) {
+            recoverable -= totalStaked;
+        }
+        require(amount <= recoverable, "Exceeds recoverable rewards");
+        require(rewardToken.transfer(to, amount), "Reward transfer failed");
     }
 
     /**
