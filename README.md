@@ -678,6 +678,31 @@ that is set), not next to the `~/.cmu-*` files.
 </details>
 
 <details>
+<summary><b>Announcements</b>: notices from the CointMU admins, and when they stay hidden</summary>
+
+<br>
+
+Before a command runs, cmu may print one line per announcement on stderr,
+coloured by type (info blue, update green, maintenance yellow, warning red),
+such as `[maintenance] RPC restart: The node restarts at 23:00.`
+
+The notice reads only a local cache, `~/.cmu-announcements.json`, so no
+command waits on the network. At most every 6 hours a background process
+fetches the signed feed from `https://10.64.24.104/v1/announcements`
+(campus network and ZeroTier only), trusts nothing but the CointMU telemetry
+server's pinned key, checks the admins' signature, and updates the cache for
+the next run. Off campus the fetch fails quietly and nothing changes. A feed
+with a wrong key or signature is never shown, and a cached feed is dropped
+24 hours after it was signed.
+
+Nothing is shown when stderr is not a terminal, when `NO_COLOR` is set, in
+CI (`CI` or `CONTINUOUS_INTEGRATION`), or for a command given `--json`. A
+build from source shows announcements only when it was built with
+`CMU_ANNOUNCE_SIGNER` set to the admins' address.
+
+</details>
+
+<details>
 <summary><b>Upgrade note</b>: an existing <code>~/.cmu-session</code> becomes the global session</summary>
 
 <br>

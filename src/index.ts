@@ -9,6 +9,7 @@ import "./preflight";
 
 import * as path from "path";
 import { Command } from "commander";
+import { registerAnnouncementNotice } from "./utils/announcements/notice";
 import { readPkg } from "./utils/pkg";
 import { registerUpdateNotice } from "./utils/updateNotice";
 import { ariesCommand } from "./commands/aries";
@@ -61,6 +62,7 @@ for (const cmd of [
 ]) {
   program.addCommand(cmd, { hidden: HIDDEN_COMMANDS.has(cmd.name()) });
 }
+registerAnnouncementNotice(program);
 registerUpdateNotice(program);
 
 /**
