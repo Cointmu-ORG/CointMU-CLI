@@ -16,8 +16,17 @@ try {
   // not a git checkout, ship "unknown"
 }
 
+// The address announcements must be signed by (issue #303), from the release
+// workflow's CMU_ANNOUNCE_SIGNER variable. Unset builds have no announcements;
+// a value that is set but not an address fails the build.
+const announceSigner = process.env.CMU_ANNOUNCE_SIGNER ?? "";
+if (announceSigner !== "" && !/^0x[0-9a-fA-F]{40}$/.test(announceSigner)) {
+  throw new Error("CMU_ANNOUNCE_SIGNER is set but is not a 0x address");
+}
+
 export default defineConfig({
-  entry: ["src/index.ts"],
+  // announcementRefresh is started as its own process by the notice.
+  entry: ["src/index.ts", "src/announcementRefresh.ts"],
   format: ["cjs"],
   outDir: "dist",
   target: "node22",
@@ -34,5 +43,6 @@ export default defineConfig({
       full: solc.version(),
     }),
     __CMU_ETHERS_VERSION__: JSON.stringify(ethers.version),
+    __CMU_ANNOUNCE_SIGNER__: JSON.stringify(announceSigner),
   },
 });
