@@ -110,6 +110,10 @@ jobs:
 
     - name: Run Build
       run: npm run build
+      env:
+        # The address announcements must be signed by (issue #303); unset
+        # builds have no announcements.
+        CMU_ANNOUNCE_SIGNER: ${{ vars.CMU_ANNOUNCE_SIGNER }}
 
     # --ignore-scripts also skips prepublishOnly (npm run build); the explicit
     # "Run Build" step above already produced dist/, which is all `files` ships.
