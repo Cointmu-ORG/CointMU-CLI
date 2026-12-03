@@ -8,6 +8,7 @@ import {
   fetchPinnedJson,
   PinnedFetchError,
 } from "../../../src/utils/announcements/pinnedFetch";
+import { FEED_CA } from "../../../src/utils/announcements/source";
 
 // A self-signed certificate made for these tests only (SAN IP:127.0.0.1),
 // standing in for the telemetry proxy's.
@@ -20,7 +21,12 @@ const PIN = createHash("sha256")
   )
   .digest("base64");
 const OTHER_PIN = "RSQDQXCHCJcgQL+738dQJLMflrg0OMKZpGSmFpFkH+A=";
-const OPTIONS = { pin: PIN, timeoutMs: 2_000, maxBytes: 1_024 };
+const OPTIONS = {
+  ca: CERT.toString("utf8"),
+  pin: PIN,
+  timeoutMs: 2_000,
+  maxBytes: 1_024,
+};
 const SLOW_TIMEOUT_MS = 200;
 const BODY = { payload: "{}", signature: "0x00" };
 
@@ -65,7 +71,7 @@ describe("fetchPinnedJson", () => {
   it("returns the JSON body from a server whose key matches the pin", async () => {
     const url = await serve(json(200, BODY));
 
-    expect(await fetchPinnedJson(url, OPTIONS)).toEqual(BODY);
+    await expect(fetchPinnedJson(url, OPTIONS)).resolves.toEqual(BODY);
     expect(requests).toEqual([
       `GET /v1/announcements host=${new URL(url).host}`,
     ]);
@@ -77,6 +83,27 @@ describe("fetchPinnedJson", () => {
     expect(
       await failure(fetchPinnedJson(url, { ...OPTIONS, pin: OTHER_PIN })),
     ).toMatch(/pin/);
+    expect(requests).toEqual([]);
+  });
+
+  it("sends no request to a server whose certificate is not the trust anchor", async () => {
+    const url = await serve(json(200, BODY));
+
+    expect(
+      await failure(fetchPinnedJson(url, { ...OPTIONS, ca: FEED_CA })),
+    ).toMatch(/self-signed certificate/);
+    expect(requests).toEqual([]);
+  });
+
+  it("sends no request to a host the certificate was not issued for", async () => {
+    const url = (await serve(json(200, BODY))).replace(
+      "127.0.0.1",
+      "localhost",
+    );
+
+    expect(await failure(fetchPinnedJson(url, OPTIONS))).toMatch(
+      /does not match certificate's altnames/,
+    );
     expect(requests).toEqual([]);
   });
 

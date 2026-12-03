@@ -1,17 +1,16 @@
 import { createHash, X509Certificate } from "crypto";
-import { request } from "http";
-import { isIP } from "net";
-import { connect, type TLSSocket } from "tls";
+import { request } from "https";
+import { checkServerIdentity, type PeerCertificate } from "tls";
 
 /**
- * GET over TLS that trusts one public key and nothing else: no system CAs, no
- * hostname rules. The telemetry proxy serving the feed has a self-signed
- * certificate, so its key's SPKI hash (the desktop's TELEMETRY_PINS) is the
- * whole trust decision. It is checked after the handshake and before a byte
- * of the request is written.
+ * GET over TLS that trusts one certificate and one key, nothing else. The
+ * telemetry proxy serving the feed has a self-signed certificate: it is the
+ * only trust anchor (`ca`, so no system CA is trusted), TLS verification and
+ * the hostname check stay on, and the key's SPKI hash (the desktop's
+ * TELEMETRY_PINS) must match too. A server that fails any check gets no
+ * request.
  */
 
-const HTTPS_PORT = 443;
 const HTTP_OK = 200;
 
 export class PinnedFetchError extends Error {
@@ -22,6 +21,8 @@ export class PinnedFetchError extends Error {
 }
 
 export interface PinnedFetchOptions {
+  /** PEM of the server's certificate: the only trust anchor. */
+  readonly ca: string;
   /** base64 SHA-256 of the server key's DER SubjectPublicKeyInfo. */
   readonly pin: string;
   /** For the whole exchange: connect, handshake, request and body. */
@@ -30,29 +31,42 @@ export interface PinnedFetchOptions {
 }
 
 /**
- * The SPKI pin of the peer's key. Node's `cert.pubkey` is the raw EC point for
- * an EC key, not the SPKI, so the key is exported from the certificate.
- * @param socket - A socket whose handshake finished.
+ * The SPKI pin of a certificate's key. Node's `cert.pubkey` is the raw EC
+ * point for an EC key, not the SPKI, so the key is exported from the
+ * certificate itself.
+ * @param certDer - The certificate, DER.
  * @returns base64 SHA-256 of its DER SubjectPublicKeyInfo.
  */
-function peerPin(socket: TLSSocket): string {
-  const { publicKey } = new X509Certificate(socket.getPeerCertificate().raw);
+function spkiPin(certDer: Buffer): string {
+  const { publicKey } = new X509Certificate(certDer);
   const spki = publicKey.export({ type: "spki", format: "der" });
   return createHash("sha256").update(spki).digest("base64");
 }
 
-function readJson(
-  socket: TLSSocket,
-  url: URL,
-  maxBytes: number,
-): Promise<unknown> {
+/**
+ * Runs after the certificate verified against `ca`: Node's hostname (or IP)
+ * check, then the pin.
+ */
+function verifyServer(pin: string) {
+  return (host: string, cert: PeerCertificate): Error | undefined => {
+    const hostError = checkServerIdentity(host, cert);
+    if (hostError) return hostError;
+    return spkiPin(cert.raw) === pin
+      ? undefined
+      : new Error("server key does not match the pin");
+  };
+}
+
+function getJson(url: string, options: PinnedFetchOptions): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const req = request(
+      url,
       {
-        createConnection: () => socket,
-        host: url.hostname,
-        path: url.pathname + url.search,
-        headers: { accept: "application/json", host: url.host },
+        ca: options.ca,
+        checkServerIdentity: verifyServer(options.pin),
+        // A fresh connection: a pooled socket would skip both checks.
+        agent: false,
+        headers: { accept: "application/json" },
       },
       (res) => {
         if (res.statusCode !== HTTP_OK) {
@@ -64,9 +78,9 @@ function readJson(
         let size = 0;
         res.on("data", (chunk: Buffer) => {
           size += chunk.length;
-          if (size > maxBytes) {
+          if (size > options.maxBytes) {
             // Settled before destroy: the response still emits "end" after it.
-            reject(new Error(`body over ${maxBytes} bytes`));
+            reject(new Error(`body over ${options.maxBytes} bytes`));
             req.destroy();
             return;
           }
@@ -82,73 +96,35 @@ function readJson(
         res.on("error", reject);
       },
     );
+    // Also ends a connect still pending (an unreachable host off campus).
+    const timer = setTimeout(
+      () => req.destroy(new Error(`timed out after ${options.timeoutMs} ms`)),
+      options.timeoutMs,
+    );
+    req.on("close", () => clearTimeout(timer));
     req.on("error", reject);
     req.end();
   });
 }
 
-function openSocket(url: URL): TLSSocket {
-  return connect({
-    host: url.hostname,
-    port: Number(url.port) || HTTPS_PORT,
-    // SNI carries names only; an IP host sends none.
-    servername: isIP(url.hostname) ? undefined : url.hostname,
-    // The CA check is replaced, not skipped: checkPin decides.
-    rejectUnauthorized: false,
-  });
-}
-
-function checkPin(socket: TLSSocket, pin: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    socket.once("error", reject);
-    socket.once("secureConnect", () => {
-      try {
-        if (peerPin(socket) === pin) resolve();
-        else reject(new Error("server key does not match the pin"));
-      } catch (error) {
-        reject(
-          new Error("server sent no readable certificate", { cause: error }),
-        );
-      }
-    });
-  });
-}
-
 /**
  * @param feedUrl - An https URL.
- * @param options - Pin, timeout and body size cap.
+ * @param options - Trust anchor, pin, timeout and body size cap.
  * @returns The parsed JSON body of a 200 response.
- * @throws {PinnedFetchError} On a non-https URL, a key that does not match the
- *   pin, a connection error, a timeout, a non-200 status, an oversized body
- *   or a body that is not JSON.
+ * @throws {PinnedFetchError} On a non-https URL, a certificate that does not
+ *   verify against `ca`, a host it was not issued for, a key that does not
+ *   match the pin, a connection error, a timeout, a non-200 status, an
+ *   oversized body or a body that is not JSON.
  */
 export async function fetchPinnedJson(
   feedUrl: string,
   options: PinnedFetchOptions,
 ): Promise<unknown> {
-  const url = URL.parse(feedUrl);
-  if (url?.protocol !== "https:") {
-    throw new PinnedFetchError(feedUrl, "not an https URL");
-  }
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`timed out after ${options.timeoutMs} ms`)),
-      options.timeoutMs,
-    );
-  });
-  const socket = openSocket(url);
-  const exchange = checkPin(socket, options.pin).then(() =>
-    readJson(socket, url, options.maxBytes),
-  );
   try {
-    return await Promise.race([exchange, timeout]);
+    // https.request itself refuses any other protocol and an invalid URL.
+    return await getJson(feedUrl, options);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new PinnedFetchError(feedUrl, detail, { cause: error });
-  } finally {
-    clearTimeout(timer);
-    // Also ends a connect still pending at the timeout (an unreachable host).
-    socket.destroy();
   }
 }

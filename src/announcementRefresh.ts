@@ -6,6 +6,7 @@ import { fetchPinnedJson } from "./utils/announcements/pinnedFetch";
 import { refreshAnnouncements } from "./utils/announcements/refresh";
 import {
   embeddedSigner,
+  FEED_CA,
   FEED_PIN,
   FEED_URL,
   FETCH_TIMEOUT_MS,
@@ -18,6 +19,7 @@ if (signer) {
     signer,
     fetchFeed: () =>
       fetchPinnedJson(FEED_URL, {
+        ca: FEED_CA,
         pin: FEED_PIN,
         timeoutMs: FETCH_TIMEOUT_MS,
         maxBytes: MAX_FEED_BYTES,
