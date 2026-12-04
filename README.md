@@ -696,8 +696,9 @@ with a wrong key or signature is never shown, and a cached feed is dropped
 24 hours after it was signed.
 
 Nothing is shown when stderr is not a terminal, when `NO_COLOR` is set, in
-CI (`CI` or `CONTINUOUS_INTEGRATION`), or for a command given `--json`. A
-build from source shows announcements only when it was built with
+CI (`CI` or `CONTINUOUS_INTEGRATION`), or for a command given `--json`. To
+turn announcements off, set `CMU_NO_ANNOUNCEMENTS=1`: cmu then neither shows
+them nor fetches the feed. A build from source shows announcements only when it was built with
 `CMU_ANNOUNCE_SIGNER` set to the admins' address.
 
 </details>

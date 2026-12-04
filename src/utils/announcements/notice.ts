@@ -32,6 +32,8 @@ const DEL = 0x7f;
 const C1_LAST = 0x9f;
 /** CI values that mean "not CI", as update-notifier reads them. */
 const CI_OFF = new Set(["0", "false"]);
+/** cmu's own switch, read like CMU_NO_UPDATE_CHECK: only "1" turns it off. */
+const OPT_OUT_ENV = "CMU_NO_ANNOUNCEMENTS";
 
 export interface NoticeOptions {
   /** The admin address; null in a build without one (no announcements). */
@@ -42,7 +44,8 @@ export interface NoticeOptions {
 }
 
 /**
- * Whether a notice may be printed: stderr is a terminal, NO_COLOR is not set
+ * Whether a notice may be printed: not switched off with
+ * CMU_NO_ANNOUNCEMENTS=1, stderr is a terminal, NO_COLOR is not set
  * (no-color.org: any non-empty value), this is not CI, and the command is not
  * printing JSON.
  * @param {NodeJS.ProcessEnv} env - The environment.
@@ -58,7 +61,13 @@ export function isNoticeWanted(
   const isCi =
     (env.CI !== undefined || env.CONTINUOUS_INTEGRATION !== undefined) &&
     !CI_OFF.has(env.CI ?? "");
-  return stream.isTTY === true && !env.NO_COLOR && !isCi && !isJsonOutput;
+  return (
+    env[OPT_OUT_ENV] !== "1" &&
+    stream.isTTY === true &&
+    !env.NO_COLOR &&
+    !isCi &&
+    !isJsonOutput
+  );
 }
 
 /**

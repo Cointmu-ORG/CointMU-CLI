@@ -229,10 +229,7 @@ describe("runTest trust gate", () => {
   });
 
   it("lists only the extension mocha will run", async () => {
-    fs.rmSync(path.join(tmpDir, "test"), { recursive: true });
-    write("test/a.test.js");
-    write("test/nested/b.test.js");
-    write("test/nested/c.test.ts");
+    write("test/nested/c.test.js");
     process.stdin.isTTY = true;
     prompt.mockResolvedValue({ proceed: true });
     const { runTest } = await import("../../src/commands/test");
@@ -240,10 +237,53 @@ describe("runTest trust gate", () => {
     await runTest();
 
     const output = everything.join("\n");
-    expect(output).toContain(path.join(tmpDir, "test", "a.test.js"));
+    expect(output).toContain(path.join(tmpDir, "test", "a.test.ts"));
+    expect(output).toContain(path.join(tmpDir, "test", "nested", "b.test.ts"));
+    expect(output).not.toContain("c.test.js");
+    expect(run.mock.calls[0][1]).toEqual([
+      "mocha",
+      "-r",
+      "ts-node/register",
+      "test/**/*.ts",
+    ]);
+  });
+
+  it("runs a JavaScript suite without ts-node", async () => {
+    fs.rmSync(path.join(tmpDir, "test"), { recursive: true });
+    write("test/a.test.js");
+    write("test/nested/b.test.js");
+    process.stdin.isTTY = true;
+    prompt.mockResolvedValue({ proceed: true });
+    const { runTest } = await import("../../src/commands/test");
+
+    await expect(runTest()).resolves.toBeUndefined();
+
+    const output = everything.join("\n");
     expect(output).toContain(path.join(tmpDir, "test", "nested", "b.test.js"));
-    expect(output).not.toContain("c.test.ts");
     expect(run.mock.calls[0][1]).toEqual(["mocha", "test/**/*.js"]);
+  });
+
+  // Issue #287: the extension came from the top of test/ only, so a suite
+  // kept entirely in subfolders ran as JavaScript and mocha found nothing.
+  it("runs a TypeScript suite kept only in subfolders through ts-node", async () => {
+    fs.rmSync(path.join(tmpDir, "test"), { recursive: true });
+    write("test/unit/token.test.ts");
+    process.stdin.isTTY = true;
+    prompt.mockResolvedValue({ proceed: true });
+    const { runTest } = await import("../../src/commands/test");
+
+    await expect(runTest()).resolves.toBeUndefined();
+
+    const output = everything.join("\n");
+    expect(output).toContain(
+      path.join(tmpDir, "test", "unit", "token.test.ts"),
+    );
+    expect(run.mock.calls[0][1]).toEqual([
+      "mocha",
+      "-r",
+      "ts-node/register",
+      "test/**/*.ts",
+    ]);
   });
 
   // Issue #282: an empty list skipped the prompt, and mocha then loaded a
