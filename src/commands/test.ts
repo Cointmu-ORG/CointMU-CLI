@@ -123,19 +123,19 @@ export async function runTest(
     );
   }
 
+  // Recursive, because mocha's glob is test/**/*: a suite kept only in
+  // subfolders is still a TypeScript suite (issue #287).
+  const allFiles = readdirSync(testDir, { recursive: true }).map(String);
+
   // The runner is picked from what is in test/: a TypeScript suite needs
   // ts-node/register, a JavaScript one must not have it. The same extension
   // decides what the trust prompt lists, so it names exactly what mocha runs.
-  const ext = readdirSync(testDir).some((f) => f.endsWith(".ts"))
-    ? ".ts"
-    : ".js";
+  const ext = allFiles.some((f) => f.endsWith(".ts")) ? ".ts" : ".js";
 
   // Gate up front, the way `cmu deploy` does, and before runCompile(): its
   // config-only gate would otherwise set the per-process memo first and this
   // one, the only one that names test/, would never print (issue #183).
-  // Recursive, because mocha's glob is test/**/*.
-  const testFiles = readdirSync(testDir, { recursive: true })
-    .map(String)
+  const testFiles = allFiles
     .filter((f) => f.endsWith(ext))
     .sort((a, b) => a.localeCompare(b))
     .map((f) => path.join(testDir, f));
