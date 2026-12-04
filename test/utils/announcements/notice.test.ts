@@ -42,7 +42,12 @@ beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cmu-announce-notice-"));
   vi.stubEnv("HOME", home);
   vi.stubEnv("USERPROFILE", home);
-  for (const name of ["NO_COLOR", "CI", "CONTINUOUS_INTEGRATION"]) {
+  for (const name of [
+    "NO_COLOR",
+    "CI",
+    "CONTINUOUS_INTEGRATION",
+    "CMU_NO_ANNOUNCEMENTS",
+  ]) {
     vi.stubEnv(name, undefined);
   }
   process.stderr.isTTY = true;
@@ -113,6 +118,11 @@ describe("announcement notice", () => {
       ["compile"],
     ],
     ["the command prints --json", () => {}, ["compile", "--json"]],
+    [
+      "CMU_NO_ANNOUNCEMENTS=1",
+      () => vi.stubEnv("CMU_NO_ANNOUNCEMENTS", "1"),
+      ["compile"],
+    ],
   ])(
     "stays silent, without a refresh, when %s",
     async (_label, arrange, argv) => {
@@ -131,6 +141,7 @@ describe("announcement notice", () => {
     ["an empty NO_COLOR", "NO_COLOR", ""],
     ["CI=false", "CI", "false"],
     ["CI=0", "CI", "0"],
+    ["CMU_NO_ANNOUNCEMENTS=0", "CMU_NO_ANNOUNCEMENTS", "0"],
   ])("still shows it with %s", async (_label, name, value) => {
     vi.stubEnv(name, value);
     await writeCache(FRESH);
