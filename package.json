@@ -46,9 +46,9 @@
   "dependencies": {
     "commander": "^15.0.0",
     "ethers": "6.17.0",
-    "hardhat": "3.24.0",
-    "inquirer": "^14.2.0",
-    "solc": "0.8.39",
+    "hardhat": "3.25.0",
+    "inquirer": "^16.0.1",
+    "solc": "0.9.0",
     "ts-node": "^10.9.2",
     "update-notifier": "^7.3.1"
   },
