@@ -13,6 +13,14 @@ updates:
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # solc 0.9 rejects `pragma solidity ^0.8.x`, which every template and
+      # user project declares. Moving to it needs a plan for those contracts.
+      - dependency-name: "solc"
+        versions: [">=0.9.0"]
+      # inquirer 15+ needs Node ^22.22.2 || ^24.15.0 || >=26. Lift together
+      # with "engines" and MIN_NODE_* in src/preflight.ts.
+      - dependency-name: "inquirer"
+        versions: [">=15.0.0"]
     # One PR for all npm bumps instead of one per dependency.
     groups:
       npm-dependencies:
