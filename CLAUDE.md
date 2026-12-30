@@ -9,6 +9,6 @@ Rules:
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 
 ## Obsidian vault (gob)
-- `graphify-out/` in this repo is a symlink to `/mnt/e/Obsidian/claude/graphify-out/CointMU-CLI`.
-- All graphify output lives in the vault automatically. Run `gob refresh` (from anywhere) to update every project + rebuild the combined index at /mnt/e/Obsidian/claude/graphify-out/INDEX.html.
+- `graphify-out/` in this repo is a symlink to `/home/docs-project/graphify/CointMU-CLI`.
+- All graphify output lives in the vault automatically. Run `gob refresh` (from anywhere) to update every project + rebuild the combined index at /home/docs-project/graphify/INDEX.html.
 
